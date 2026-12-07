@@ -3,7 +3,7 @@
   const $=id=>document.getElementById(id), key='bi-faturamento-custos-filtros-v1';
   const base=APP_CONFIG.custosFOB;
   const escape=value=>String(value??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const number=(value,digits=3)=>value===null||value===undefined?'Pendente':Number(value).toLocaleString('pt-BR',{maximumFractionDigits:digits});
+  const number=(value,digits=2)=>value===null||value===undefined?'Pendente':Number(value).toLocaleString('pt-BR',{maximumFractionDigits:(digits===3?2:digits)});
   const time=value=>value?new Date(value).toLocaleString('pt-BR'):'—';
   let page=1,total=0,applied=null,request=0;
   function save(){try{sessionStorage.setItem(key,JSON.stringify({inicio:$('costs-start').value,fim:$('costs-end').value}));}catch(_){}}

@@ -143,7 +143,8 @@
     $('fob-count').textContent=context.modo==='historico'||context.modo==='planilhas_mestre'?`${fmt(total.itens)} itens no período consultado`:`${fmt(total.itens)} itens · ${fmt(context.linhas_fora_perimetro)} fora do perímetro na base de referência`;
     $('fob-export').disabled=!payload.grupos.length;
   }
-  async function query(restored=null){
+  window.PortalFilterUI?.setApplyTask(()=>query());
+  async function query(restored=null){if(window.PortalFilterUI?.defer(()=>query(),2))return;
     const params=restored||state.current();
     const start=params.data_inicio,end=params.data_fim;
     if(!start||!end||start>end){status('Informe um período válido.',true);return;}
@@ -173,7 +174,7 @@
     }catch(error){status(error.message,true);}finally{initializing=false;$('fob-clear-filters').disabled=false;}
   }
   $('fob-filters').addEventListener('submit',event=>{event.preventDefault();if(initialized)query();else initialize();});
-  $('fob-clear-filters').addEventListener('click',()=>{
+  $('fob-clear-filters').addEventListener('click',()=>{if(window.PortalFilterUI?.isMobile){filters.clear();filters.closeAll();for(const id of ['fob-inicio','fob-fim'])$(id).value='';state.saveDraft();status('Seleções limpas. Defina o período e aplique os filtros.');return;}
     summaryController?.abort();summarySeq++;closeItems();filters.clear();filters.closeAll();
     for(const id of ['fob-inicio','fob-fim'])$(id).value='';
     state.save({applied:null});state.saveDraft();payload=null;applied=null;

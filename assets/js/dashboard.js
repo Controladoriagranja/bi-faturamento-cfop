@@ -122,7 +122,8 @@
     const tr = document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Consulta não disponível. Confira a mensagem acima.";tr.append(td);
     $("report-body").replaceChildren(tr);$("report-total").replaceChildren();$("period-label").textContent="—";
   }
-  async function consultar(restored = null) {
+  window.PortalFilterUI?.setApplyTask(()=>consultar());
+  async function consultar(restored = null) {if(window.PortalFilterUI?.defer(()=>consultar(),2))return;
     const parametros = restored || state.current();
     const inicio = parametros.data_inicio, fim = parametros.data_fim;
     if (!inicio || !fim || inicio > fim) {status("Informe um período válido, com a data inicial anterior ou igual à final.", "error");return;}
@@ -144,7 +145,7 @@
     } finally {if(own===sequence)$("report-body").closest("section").setAttribute("aria-busy","false");}
   }
   $("filters-form").addEventListener("submit",e=>{e.preventDefault();consultar();});
-  $("clear-filters").addEventListener("click",()=>{
+  $("clear-filters").addEventListener("click",()=>{if(window.PortalFilterUI?.isMobile){filters.clear();filters.closeAll();for(const id of ['data-inicio','data-fim'])$(id).value='';state.saveDraft();status('Seleções limpas. Defina o período e aplique os filtros.');return;}
     controller?.abort();sequence++;FaturamentoDetails.close();
     filters.clear();filters.closeAll();
     for(const id of ['data-inicio','data-fim'])$(id).value='';

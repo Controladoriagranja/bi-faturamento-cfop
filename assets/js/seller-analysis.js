@@ -15,7 +15,7 @@
     const n=Number(v);if(!Number.isFinite(n))return '—';
     if(type==='money')return n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
     if(type==='percent')return n.toLocaleString('pt-BR',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2});
-    return n.toLocaleString('pt-BR',{minimumFractionDigits:type==='rate'?4:0,maximumFractionDigits:type==='rate'?4:3});
+    return n.toLocaleString('pt-BR',{minimumFractionDigits:type==='rate'?4:0,maximumFractionDigits:type==='rate'?4:2});
   }
   function params(){return {data_inicio:$('seller-start').value,data_fim:$('seller-end').value,unidade:$('seller-unit').value,regional:$('seller-region').value,produto:$('seller-product').value};}
   function persist(){state.save({draft:params(),sortKey,direction,sorted});}
@@ -91,7 +91,8 @@
     return tr;
   }
   function render(){if(!payload)return;const table=$('seller-table');head(table,columns,true);const rows=[...payload.linhas];if(sorted)rows.sort((a,b)=>{const x=a[sortKey],y=b[sortKey];if(x==null)return y==null?0:1;if(y==null)return -1;return direction*(sortKey==='regional'?String(x).localeCompare(String(y),'pt-BR'):Number(x)-Number(y));});table.tBodies[0].replaceChildren(...rows.map(r=>rowCells(r,columns,true)));table.tFoot.replaceChildren(...payload.consolidacoes.map(r=>rowCells(r,columns)));}
-  async function query(override){
+  window.PortalFilterUI?.setApplyTask(()=>query());
+  async function query(override){if(window.PortalFilterUI?.defer(()=>query(),2))return;
     const own=++sequence;controller?.abort();controller=new AbortController();payload=null;$('seller-pending-items').hidden=true;$('seller-export').disabled=true;if($('seller-dialog').open)$('seller-dialog').close();if(reasonDialog.open)reasonDialog.close();
     $('seller-table').tBodies[0].replaceChildren();$('seller-table').tFoot.replaceChildren();$('seller-period').textContent='—';$('seller-validation').textContent='—';
     const p=override||params();persist();status('Calculando a análise com o motor FOB operacional…');form.setAttribute('aria-busy','true');
@@ -131,7 +132,7 @@
   $('seller-detail-export').addEventListener('click',()=>csv(detailRows,detailColumns,`produtos-regional-${applied.data_inicio}-${applied.data_fim}.csv`));
   $('seller-close').addEventListener('click',()=>$('seller-dialog').close());
   form.addEventListener('submit',e=>{e.preventDefault();query();});form.addEventListener('change',()=>{persist();if(payload)status('Filtros alterados. Consulte para aplicá-los.');});window.addEventListener('pagehide',persist);
-  $('seller-clear-filters').addEventListener('click',()=>{
+  $('seller-clear-filters').addEventListener('click',()=>{if(window.PortalFilterUI?.isMobile){for(const id of ['seller-start','seller-end','seller-unit','seller-region','seller-product'])$(id).value='';persist();status('Seleções limpas. Defina o período e aplique os filtros.');return;}
     controller?.abort();sequence++;payload=null;applied=null;$('seller-pending-items').hidden=true;
     for(const id of ['seller-start','seller-end','seller-unit','seller-region','seller-product'])$(id).value='';
     state.save({applied:null});persist();if($('seller-dialog').open)$('seller-dialog').close();if(reasonDialog.open)reasonDialog.close();

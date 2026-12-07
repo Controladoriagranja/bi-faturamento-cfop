@@ -25,7 +25,8 @@
     $('mix-detail-body').innerHTML=`<p><strong>Resultado:</strong> ${escape(label(item))}</p>${item.motivo?`<p><strong>Motivo:</strong> ${escape(item.motivo)}</p>`:''}${item.como_resolver?`<p><strong>Como e onde resolver:</strong> ${escape(item.como_resolver)}</p>`:''}<p><strong>Origem dos preços:</strong> ${escape(data.origem.precos)}</p><p><strong>Parâmetros:</strong> ${escape(data.origem.parametros)}</p><p><strong>Método:</strong> ${escape(item.origem)}</p><p><code>${escape(item.formula||'')}</code></p><details><summary>Valores percorridos no cálculo (${item.auditoria?.length||0})</summary><div class="table-scroll"><table><thead><tr><th>Aba do método</th><th>Célula</th><th>Valor</th></tr></thead><tbody>${(item.auditoria||[]).map(entry=>`<tr><td>${escape(entry.aba)}</td><td>${escape(entry.celula)}</td><td>${escape(entry.valor)}</td></tr>`).join('')}</tbody></table></div></details>`;
     $('mix-detail').showModal();
   }
-  async function load(){
+  window.PortalFilterUI?.setApplyTask(()=>load());
+  async function load(){if(window.PortalFilterUI?.defer(()=>load(),2))return;
     if(busy)return;if(!form.reportValidity())return;
     const params=values();if(params.data_inicio>params.data_fim||params.data_inicio.slice(0,7)!==params.data_fim.slice(0,7)){status('Selecione datas do mesmo mês, em ordem válida.',true);return;}
     delete params.comparacao;busy=true;save();controller=new AbortController();

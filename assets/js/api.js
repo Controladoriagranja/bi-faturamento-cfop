@@ -1,3 +1,28 @@
+"use strict";
+const ApiActivity = (() => {
+  let pending = 0, notice;
+  function update() {
+    if (typeof document === "undefined" || !document.body) return;
+    if (!notice) {
+      notice = document.createElement("div");
+      notice.id = "apiFilterProgress";
+      notice.className = "api-filter-progress hidden";
+      notice.setAttribute("role", "status");
+      notice.setAttribute("aria-live", "polite");
+      notice.textContent = "Aplicando filtros…";
+      document.body.appendChild(notice);
+      window.PortalFilterUI?.placeActivity(notice);
+    }
+    notice.classList.toggle("hidden", pending === 0);
+  }
+  if(typeof document!=="undefined")Promise.resolve().then(update);
+  return { begin() {
+    pending++; update();
+    let finished = false;
+    return () => { if (!finished) { finished = true; pending--; update(); } };
+  }};
+})();
+
 /**
  * Cliente HTTP do BI Zootécnico.
  * O navegador nunca conecta diretamente no PostgreSQL e não lê Parquet.
@@ -174,3 +199,5 @@ async function apiPut(endpoint, payload, options = {}) {
         options.signal?.removeEventListener("abort", abort);
     }
 }
+
+{const get=apiGet;apiGet=async function(...args){const finish=ApiActivity.begin();try{return await get(...args);}finally{finish();}};}

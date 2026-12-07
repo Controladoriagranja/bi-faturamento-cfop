@@ -1,0 +1,99 @@
+/* Nova modificação de 27/10/2026: filtros móveis e cabeçalho; desktop preservado. */
+.mobile-filter-handle { display:none; }
+.mobile-filter-shell { display:none; }
+.mobile-bi-page .mobile-filter-shell { display:none; }
+.mobile-filter-scroll h2 { margin:4px 0 20px; font-size:20px; letter-spacing:-.025em; }
+.mobile-filter-footer { margin-top:16px; }
+.mobile-filter-actions { display:flex; justify-content:flex-end; gap:10px; }
+.mobile-filter-footer > p,.mobile-filter-apply { display:none; }
+.mobile-filter-toggle,.mobile-filter-expand { font:inherit; cursor:pointer; }
+@media (max-width:767px) {
+  .mobile-bi-page .mobile-filters-relocated { display:none; }
+  .mobile-bi-page { padding-bottom:calc(88px + env(safe-area-inset-bottom,0px)); }
+  .mobile-bi-page .lotes-compact-header h1 { font-size:clamp(18.7px,5.1vw,25.5px); }
+  .mobile-bi-page .mobile-filter-shell {
+    display:block;
+    --mobile-max:600px; --mobile-visible:56px;
+    position:fixed; z-index:1100; left:50%; bottom:calc(16px + env(safe-area-inset-bottom,0px));
+    width:152px; height:var(--mobile-max); margin:0; padding:0;
+    transform:translate3d(-50%,calc(var(--mobile-max) - var(--mobile-visible)),0);
+    border:0; border-radius:28px; overflow:visible; pointer-events:none;
+    color:var(--foreground); background:transparent; box-shadow:none;
+    contain:layout style;
+    transition:transform 260ms cubic-bezier(.22,.7,.25,1),width 260ms cubic-bezier(.22,.7,.25,1),border-radius 260ms ease,box-shadow 260ms ease;
+  }
+  .mobile-bi-page .mobile-filter-shell.is-open { width:calc(100% - 24px); max-width:none; border-radius:24px; }
+  .mobile-filter-surface { height:var(--mobile-visible); overflow:hidden; border:1px solid var(--border); border-radius:28px; pointer-events:auto; background:var(--card); box-shadow:0 5px 22px #0002; transition:height 260ms cubic-bezier(.22,.7,.25,1),border-radius 260ms ease,box-shadow 260ms ease; }
+  .is-open .mobile-filter-surface { border-radius:24px; box-shadow:0 12px 48px #0003; }
+  .mobile-bi-page .mobile-filter-shell.is-dragging { transition:none; will-change:transform; }
+  .mobile-filter-handle { display:flex; position:relative; align-items:center; height:56px; padding:0 8px; touch-action:none; user-select:none; }
+  .is-open .mobile-filter-handle::before { content:""; position:absolute; width:30px; height:3px; top:6px; left:calc(50% - 15px); border-radius:8px; background:var(--border); }
+  .mobile-filter-toggle { display:flex; flex:1; align-items:center; justify-content:center; gap:9px; min-height:48px; min-width:0; border:0; border-radius:24px; background:transparent; color:var(--foreground); font-size:14px; font-weight:750; touch-action:none; }
+  .mobile-filter-toggle svg { width:20px; height:20px; flex-shrink:0; color:var(--primary); }
+  .mobile-filter-count { display:inline-grid; place-items:center; min-width:21px; height:21px; padding:0 5px; border-radius:20px; background:var(--primary); color:var(--primary-foreground); font-size:11px; }
+  .mobile-filter-count[hidden] { display:none; }
+  .mobile-filter-chevron { font-size:17px; transition:transform 260ms ease; }
+  .is-open .mobile-filter-chevron { transform:rotate(180deg); }
+  .mobile-filter-expand { display:none; width:44px; height:44px; border:1px solid var(--border); border-radius:50%; background:var(--card); color:var(--primary); font-size:20px; touch-action:none; }
+  .is-open .mobile-filter-expand { display:block; }
+  .mobile-filter-content { opacity:0; visibility:hidden; transition:opacity 160ms ease,visibility 260ms; }
+  .is-open .mobile-filter-content { opacity:1; visibility:visible; }
+  .mobile-filter-scroll { height:calc(var(--mobile-visible) - 156px); min-height:0; overflow-y:auto; overscroll-behavior-y:contain; scrollbar-gutter:stable; padding:6px 18px 16px; -webkit-overflow-scrolling:touch; transition:height 260ms cubic-bezier(.22,.7,.25,1); }
+  .is-dragging .mobile-filter-surface,.is-dragging .mobile-filter-scroll { transition:none; }
+  .mobile-filter-intro { margin-bottom:16px; }
+  .mobile-filter-intro p { font-size:12px; line-height:1.5; }
+  .mobile-bi-page .mobile-filter-shell :is(.filters-grid,.history-filters) { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
+  .mobile-bi-page .mobile-filter-shell .filter-field { min-width:0; grid-column:auto; }
+  .mobile-bi-page .mobile-filter-shell .filter-field > span { font-size:12px; }
+  .mobile-filter-shell .checkbox-multiselect-trigger { min-height:48px; border-radius:12px; font-size:14px; }
+  .mobile-filter-shell .checkbox-multiselect-panel { position:static; width:100%; min-width:0; max-width:none; margin-top:7px; box-shadow:none; border-radius:12px; }
+  .mobile-filter-shell .checkbox-multiselect-list { max-height:200px; overscroll-behavior:contain; }
+  .mobile-filter-shell .checkbox-option { min-height:44px; font-size:14px; }
+  .mobile-filter-shell .checkbox-option input { width:18px; height:18px; }
+  .mobile-filter-footer { height:98px; margin:0; padding:8px 16px 12px; border-top:1px solid var(--border); background:var(--card); }
+  .mobile-filter-footer > p { display:block; margin:0 0 8px; min-height:14px; font-size:11px; color:var(--muted-foreground); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mobile-filter-actions { gap:8px; }
+  .mobile-filter-footer .button { min-height:44px; padding:0 12px; border-radius:12px; font-size:12px; }
+  .mobile-filter-footer .mobile-filter-apply { display:flex; flex:1; justify-content:center; align-items:center; gap:8px; background:var(--primary); color:var(--primary-foreground); border:1px solid var(--primary); }
+  .mobile-filter-shell :focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+  .mobile-bi-page:has(.lotes-galpao-drawer:not(.hidden)) .mobile-filter-shell,
+  .mobile-bi-page:has(.side-nav-root.open) .mobile-filter-shell,
+  .mobile-bi-page:has(#formulaModalLotes:not(.hidden)) .mobile-filter-shell { visibility:hidden; pointer-events:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .mobile-bi-page .mobile-filter-shell,.mobile-filter-surface,.mobile-filter-scroll,.mobile-filter-content,.mobile-filter-chevron { transition:none !important; }
+}
+
+
+/* Integration only: reuse each portal's existing controls in the mobile surface. */
+.portal-panel-blocked{visibility:hidden!important;pointer-events:none!important}
+.portal-legacy-loading{display:none!important}
+.api-header-status{display:flex!important;align-items:center!important;gap:10px;flex:0 1 auto;min-width:0;max-width:100%}
+.api-header-status>.api-filter-progress.api-filter-progress-header,#apiFilterProgress.api-filter-progress.api-filter-progress-header{position:static!important;inset:auto!important;display:flex!important;align-items:center;gap:10px;padding:8px 12px;margin:0;min-height:32px;flex:0 0 auto;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--primary);box-shadow:0 3px 12px #00000012;font-size:var(--api-activity-font-size,12px)!important;font-weight:650;line-height:1.2;white-space:nowrap;pointer-events:none}
+#apiFilterProgress.api-filter-progress::before{content:"";width:15px;height:15px;flex:none;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:portal-api-spin .8s linear infinite}
+#apiFilterProgress.api-filter-progress-header.hidden{display:flex!important;visibility:hidden!important}
+@keyframes portal-api-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#apiFilterProgress.api-filter-progress::before{animation:none}}
+@media(max-width:767px){
+ .page-header .header-toolbar,.page-header .heat-header-tools,.page-header .toolbar{display:flex!important;flex-wrap:wrap!important;align-items:center!important;min-width:0;max-width:100%;gap:10px!important}
+ .page-header{height:auto!important;flex-wrap:wrap!important}
+ .page-header .api-header-status>.pcp-header-update{min-width:0!important;width:auto!important}
+ #apiFilterProgress.api-filter-progress.api-filter-progress-header{padding:6px 8px;gap:6px;min-height:30px}
+ .api-header-status{gap:7px}
+ .mobile-filter-mount>.card,.mobile-filter-mount>#filtros{padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;display:block!important}
+ .mobile-filter-shell .portal-original-clear,.mobile-filter-shell .com-filter-note,.mobile-filter-shell .filter-note,.mobile-filter-shell .filter-card-top h2,.mobile-filter-shell .com-filter-head h2,.mobile-filter-shell .pcp-comparativo-filter-head h2{display:none!important}
+ .mobile-filter-shell :is(.com-filter-grid,.pcp-comparativo-filter-grid,.pa-filter-grid,.cg-filter-grid,.filter-grid,.heat-selects){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
+ .mobile-filter-shell :is(.com-picker-panel,.budget-select-panel,.heat-filter-panel,.picker .options){position:static!important;width:100%!important;min-width:0!important;max-width:100%!important;box-shadow:none!important;margin-top:7px}
+ .mobile-filter-shell :is(.com-options,.budget-select-options,.heat-filter-options,.choices){max-height:200px;overflow:auto;overscroll-behavior:contain}
+ .mobile-filter-shell :is(button,select,input[type=search],input[type=date],summary){min-height:44px}
+ .mobile-filter-shell input[type=checkbox]{min-height:0!important}
+ .mobile-filter-shell .heat-period-modes{flex-wrap:wrap}
+ .mobile-filter-shell .mobile-filter-footer .button[hidden]{display:none!important}
+}
+
+.mobile-filter-shell,#apiFilterProgress{--card:#fff;--muted-foreground:var(--muted);--primary-foreground:#fff}
+[data-theme=dark] .mobile-filter-shell,[data-theme=dark] #apiFilterProgress{--card:#171719}
+
+@media(max-width:767px){.mobile-filter-shell :is(.filter-fields,.fob-filter-fields,.seller-filter-fields){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important}.mobile-filter-scroll{scrollbar-gutter:auto}.mobile-filter-shell .filter-card{box-sizing:border-box}}
+
+.portal-update-meta{display:grid;gap:5px;font-size:11px;white-space:nowrap}.portal-update-meta strong{font-size:12px}.brand-row .api-header-status{margin-left:auto}.brand-row:has(.api-header-status){flex-wrap:wrap}
