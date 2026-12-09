@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gerar planilha · Granja Brasília</title><link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/geracao-local.css"><script defer src="assets/js/geracao-local.js"></script></head>
+<body><main class="workspace local-workspace">
+<header class="local-head"><img src="assets/img/logo-granja-brasilia-clara.png" alt="Granja Brasília"><div><span class="eyebrow">COMERCIAL · AUTOMAÇÃO LOCAL</span><h1>Gerar planilha de faturamento</h1></div><span class="local-badge" id="user">Neste computador</span></header>
+<p class="intro">Escolha o período, confira as tratativas e gere o Excel. Os preenchimentos são feitos nas células amarelas da planilha.</p>
+<p class="source" id="source">Abrindo o serviço local…</p>
+<form id="form">
+<section class="filter-card"><div class="filter-heading"><div><strong>1. Período</strong><p>Um mês por geração. Não modifica o banco nem o Portal.</p></div><button type="button" class="secondary" id="reset">Restaurar regras existentes</button></div><div class="period-fields"><label>Data inicial<input type="date" id="inicio" required min="2026-01-01" max="2026-12-31"></label><label>Data final<input type="date" id="fim" required min="2026-01-01" max="2026-12-31"></label></div></section>
+<section class="filter-card"><div class="filter-heading"><div><strong>2. Regras de tratamento</strong><p>As mudanças valem apenas para esta geração. Configurações salvas neste navegador.</p></div><button type="button" id="export-rules" class="secondary">Baixar regras JSON</button></div>
+<div class="rule-note">Ordem: excluir produtos/bonificações/transferências → aplicar filtros → vincular vendas e remessas → copiar condição → excluir vendas. Venda sem par também é excluída quando a opção está marcada.</div>
+<div id="rules" class="rules-grid"></div>
+<details><summary>Exceções de CFOP por vigência</summary><div id="exceptions"></div><button type="button" class="secondary" id="add-exception">Adicionar exceção</button></details>
+<details><summary>Como venda e remessa são vinculadas</summary><p>Cliente + produto + pedido sem zeros à esquerda, e valor total faturado exato. A chave existente não inclui empresa, unidade, série ou data. Se houver mais de uma venda candidata, a condição não é copiada e a ambiguidade aparece na auditoria.</p><p>Primeiro tenta 118-01 → 923-01. Depois tenta os finais de venda e remessa configurados, com prefixos 5/6 e qualquer sufixo. Produtos e bonificações excluídos não fornecem condição.</p></details>
+<button class="primary-button" id="preview" type="submit">Conferir prévia das regras</button></section>
+</form>
+<div id="status" role="status" aria-live="polite" class="status"></div>
+<section class="filter-card" id="preview-panel" hidden><strong>3. Conferência antes de gerar</strong><div id="metrics" class="metrics"></div><div class="audit-columns"><div><h2>Exclusões por regra</h2><ul id="counts"></ul></div><div><h2>O que será entregue</h2><p>Estrutura e tabelas do modelo, faturamento tratado, fórmulas ligadas às entradas e células amarelas para dados ausentes ou ajustes cadastrais. Nenhum custo mensal de outubro é confirmado para o período escolhido.</p><p>As abas auxiliares antigas ficam como referência, não como valores financeiros do novo período. O resultado depende dos campos preenchidos no Excel.</p></div></div>
+<details><summary>Amostra das exclusões e vínculos</summary><pre id="sample"></pre></details>
+<button type="button" class="primary-button" id="generate">Gerar Excel para preenchimento</button></section>
+<section class="filter-card" id="job-panel" hidden><strong>Geração no Excel</strong><p id="job-message"></p><a class="primary-button" id="download" hidden>Baixar planilha</a> <a id="log" target="_blank" rel="noopener">Abrir log da execução</a></section>
+<footer>Executado somente neste computador. Para funcionar, mantenha o serviço iniciado pelo BAT.</footer>
+</main></body></html>
