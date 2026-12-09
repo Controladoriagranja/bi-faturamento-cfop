@@ -2,3 +2,5 @@
 @media(max-width:1000px){.param-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.param-filters,.param-edit-fields{grid-template-columns:1fr}.param-sections{gap:6px}.param-sections button{padding:10px;font-size:13px}.param-toolbar{padding:16px;align-items:flex-start;flex-direction:column}.param-pagination{padding:14px;flex-wrap:wrap}.param-dialog-head{align-items:flex-start}.param-dialog-head h2{font-size:18px}.param-dialog-actions{flex-wrap:wrap}#param-editor,#param-history{padding:18px;width:calc(100% - 16px)}.param-dialog-actions button{min-height:44px}}
 .param-table-wrap th:first-child,.param-table-wrap td:first-child{width:auto}.param-table-wrap td[colspan]{white-space:normal;min-width:260px;max-width:none}
 /* Esta tela informa carregamento em #param-status, com aria-live. */ body[data-page=parametros-cfop] #apiFilterProgress{display:none}
+
+.param-filters{grid-template-columns:2fr 2fr auto}.param-validity{grid-template-columns:1fr}@media(max-width:800px){.param-filters{grid-template-columns:1fr}}

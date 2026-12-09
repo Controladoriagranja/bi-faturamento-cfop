@@ -41,10 +41,17 @@ def main():
                     b'app.include_router(criar_router_parametros_cfop(banco))\r\n')
         modified = original + addition
         ast.parse(modified.decode('utf-8-sig'))
+        docker_original = source.read('api_zootecnico/Dockerfile.zootecnico')
+        docker_line = b'COPY API/api_zootecnico/parametros_cfop ./parametros_cfop'
+        check = b'RUN python -c "from servico_zootecnico import app; assert app.routes"'
+        if docker_original.count(check) != 1:
+            raise ValueError('Dockerfile mudou: conferir a copia do modulo antes da validacao de importacao.')
+        docker_modified = docker_original.replace(check, docker_line + b'\r\n' + check)
     backup = output / 'backup-api14'
     backup.mkdir(exist_ok=True)
     (backup / 'servico_zootecnico.py').write_bytes(original)
-    files = {'servico_zootecnico.py': modified}
+    (backup / 'Dockerfile.zootecnico').write_bytes(docker_original)
+    files = {'servico_zootecnico.py': modified, 'Dockerfile.zootecnico': docker_modified}
     for name in ['__init__.py', 'catalog.py', 'service.py', 'routes.py', 'sql/001_criar_parametros.sql']:
         data = (Path(__file__).parent / name).read_bytes()
         if name.endswith('.py'):
@@ -54,20 +61,21 @@ def main():
         base_zip=args.api_base.name, base_sha256=digest(args.api_base.read_bytes()),
         pasta_destino='Raiz da API do Anderson, onde está servico_zootecnico.py',
         banco_alterado=False, deploy_executado=False, dados_importados=False,
-        inicio_proposto='2026-12-20', integrado_calculo_atual=False,
+        modo='registro_atual_com_auditoria', integrado_calculo_atual=False,
         arquivo_compartilhado=dict(caminho='servico_zootecnico.py', sha256_original=digest(original),
                                   alteracao='Somente acrescenta import e include_router ao final. Não substituir sobre outra base sem comparar.'),
-        variaveis_novas={'PARAMETROS_CFOP_WRITE_DATABASE_URL':'DSN secreto de escrita no bi_granja, configurar somente no servidor; sem fallback.',
-                         'PARAMETROS_CFOP_INICIO':'2026-12-20 (padrão; confirmar antes da ativação)'},
+        variaveis_novas={'PARAMETROS_CFOP_WRITE_DATABASE_URL':'DSN secreto de escrita no bi_granja, configurar somente no servidor; sem fallback.'},
         permissoes_central=['comercial.parametros.consultar','comercial.parametros.editar'],
-        pendencias=['Revisar e executar SQL de criação no bi_granja, com backup anterior.',
+        pendencias=['As 16 tabelas já existem no ambiente conferido. Não repetir SQL de criação nelas. O SQL acompanha apenas para novas instalações.',
                     'Configurar conexão de escrita e acessos às novas tabelas.',
                     'Aplicar ajuste de reconhecimento das operações na CENTRAL e conceder individualmente.',
                     'Confirmar encaminhamento GET/POST/PUT do prefixo /api/comercial/parametros-cfop pelo Worker.',
                     'Homologar HTTP e transações no ambiente de integração antes de produção.',
-                    'Cadastrar os parâmetros iniciais; não foi feita carga do Excel.',
+                    'Carga inicial autorizada é uma operação separada do pacote; o serviço não importa Excel.',
                     'Integrar os consumidores de cálculo em etapa posterior; relatórios atuais não usam estas tabelas.'],
-        arquivos=[dict(caminho=name, acao='substituir' if name=='servico_zootecnico.py' else 'adicionar', sha256=digest(data)) for name,data in files.items()])
+        dockerfile=dict(caminho='Dockerfile.zootecnico', sha256_original=digest(docker_original),
+                        alteracao='Acrescenta COPY da pasta parametros_cfop antes do RUN de validacao de importacao.'),
+        arquivos=[dict(caminho=name, acao='substituir' if name in ('servico_zootecnico.py','Dockerfile.zootecnico') else 'adicionar', sha256=digest(data)) for name,data in files.items()])
     manifest_data = json.dumps(manifest, ensure_ascii=False, indent=2).encode('utf-8')
     (output / 'manifesto.json').write_bytes(manifest_data)
     with zipfile.ZipFile(output / 'api_anderson_parametros_cfop.zip', 'w', zipfile.ZIP_DEFLATED) as target:

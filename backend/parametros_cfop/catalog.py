@@ -37,6 +37,11 @@ CATALOG=[
 ]
 REGISTRY={c['slug']:c for c in CATALOG}
 
+def natural_key(spec, data):
+    import hashlib, json
+    parts=[str(data[f['name']]).strip().casefold() for f in spec['fields'] if f['key']]
+    return hashlib.sha256(json.dumps(parts,ensure_ascii=False).encode('utf-8')).hexdigest()
+
 def validate(slug,data):
     spec=REGISTRY[slug]
     if not isinstance(data,dict) or set(data)-{f['name'] for f in spec['fields']}:raise ValueError('Campos desconhecidos no cadastro.')

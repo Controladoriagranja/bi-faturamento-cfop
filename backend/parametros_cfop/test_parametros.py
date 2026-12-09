@@ -42,14 +42,16 @@ class Connection:
         self.statements.append((sql, params))
         if 'WHERE id=%s FOR UPDATE' in sql:
             return Result(self.existing)
-        if 'WHERE chave=%s ORDER BY versao' in sql:
-            return Result(many=[self.existing] if self.existing else [])
+        if 'WHERE chave=%s AND vigencia_fim IS NULL FOR UPDATE' in sql:
+            return Result(self.existing)
+        if 'COALESCE(max(versao)' in sql:
+            return Result(dict(n=1))
         if sql.startswith('INSERT INTO comercial.cfop_param_produto_familia'):
             names = sql.split('(',1)[1].split(')',1)[0].replace(' ','').split(',')
             return Result(dict(zip(names, params),vigencia_fim=None))
         if sql.startswith('UPDATE') and 'RETURNING *' in sql:
             row=dict(self.existing)
-            row.update(produto=params[0],familia=params[1],versao=params[2],criado_por=params[3],motivo=params[4])
+            row.update(produto=params[0],familia=params[1],versao=self.existing['versao']+1,criado_por=params[2],motivo=params[3])
             return Result(row)
         return Result()
 
@@ -96,22 +98,20 @@ class ParameterTests(unittest.TestCase):
         with self.assertRaises(fastapi.HTTPException) as e:save(conn,'produto_familia',self.payload(versao_esperada=7),36,old['id'])
         self.assertEqual(e.exception.status_code,409)
         self.assertFalse(any(q.startswith(('INSERT','UPDATE')) for q,_ in conn.statements))
-    def test_new_validity_closes_previous_and_keeps_snapshot(self):
+    def test_edit_updates_official_record_and_logs_old_value(self):
         old=self.old();conn=Connection(old)
-        row=save(conn,'produto_familia',self.payload(versao_esperada=1,vigencia_inicio=self.start+timedelta(days=10)),36,old['id'])
-        self.assertEqual(row['versao'],2)
-        close=next(p for q,p in conn.statements if 'SET vigencia_fim=' in q)
-        self.assertEqual(close,[self.start+timedelta(days=10),old['id']])
-        event=conn.statements[-1][1]
-        self.assertEqual(event[4].obj['vigencia_inicio'],self.start.isoformat())
-    def test_future_draft_correction_is_audited(self):
+        row=save(conn,'produto_familia',self.payload(versao_esperada=1,dados=dict(produto='00127',familia='Nova familia')),36,old['id'])
+        self.assertEqual(row['versao'],2);self.assertEqual(row['id'],str(old['id']))
+        self.assertEqual(row['familia'],'Nova familia')
+        self.assertFalse(any('SET vigencia_fim=' in q for q,_ in conn.statements))
+        self.assertEqual(conn.statements[-1][1][4].obj['familia'],'Peito')
+    def test_request_date_does_not_schedule_or_block_edit(self):
         old=self.old();conn=Connection(old)
-        row=save(conn,'produto_familia',self.payload(versao_esperada=1),36,old['id'])
-        self.assertEqual(row['id'],str(old['id']));self.assertEqual(row['versao'],2)
-    def test_past_and_changed_key_rejected(self):
-        with self.assertRaises(fastapi.HTTPException):save(Connection(),'produto_familia',self.payload(vigencia_inicio=date(2020,1,1)),36)
+        row=save(conn,'produto_familia',self.payload(versao_esperada=1,vigencia_inicio=date(2020,1,1)),36,old['id'])
+        self.assertEqual(row['vigencia_inicio'],self.start.isoformat())
+    def test_changed_key_rejected(self):
         old=self.old()
-        with self.assertRaises(fastapi.HTTPException):save(Connection(old),'produto_familia',self.payload(versao_esperada=1,dados=dict(produto='127',familia='P')) ,36,old['id'])
+        with self.assertRaises(fastapi.HTTPException):save(Connection(old),'produto_familia',self.payload(versao_esperada=1,dados=dict(produto='127',familia='P')),36,old['id'])
     def test_decimal_serialization_is_lossless(self):
         self.assertEqual(serial(Decimal('0.1234567890')),'0.1234567890')
     def test_migration_only_new_objects(self):

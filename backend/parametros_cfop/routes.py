@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Request, Query
 from pydantic import BaseModel, ConfigDict, Field
 from comercial_acesso import identity
 from .catalog import CATALOG
-from .service import cutoff, spec_for, list_rows, history, save, writer
+from .service import spec_for, list_rows, history, save, writer
 
 READ = 'comercial.parametros.consultar'
 EDIT = 'comercial.parametros.editar'
@@ -15,7 +15,8 @@ EDIT = 'comercial.parametros.editar'
 
 class ParameterInput(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    vigencia_inicio: date
+    # Aceito para compatibilidade com a primeira tela; não filtra nem agenda.
+    vigencia_inicio: date | None = None
     motivo: str = Field(min_length=5, max_length=1000)
     versao_esperada: int | None = Field(default=None, strict=True, ge=1)
     dados: dict[str, Any]
@@ -47,7 +48,7 @@ def criar_router_parametros_cfop(banco):
     @router.get('/catalogo')
     def catalogo(request: Request):
         _, can_edit = authorize(request)
-        return dict(cadastros=CATALOG, pode_editar=can_edit, inicio_proposto=cutoff(), integrado_calculo=False)
+        return dict(cadastros=CATALOG, pode_editar=can_edit, modo='registro_atual_com_auditoria', integrado_calculo=False)
 
     @router.get('/{slug}')
     def listar(slug: str, request: Request, data: date | None = None,
@@ -57,7 +58,7 @@ def criar_router_parametros_cfop(banco):
         spec_for(slug)
         try:
             with banco() as conn:
-                return list_rows(conn, slug, data or max(date.today(), cutoff()), busca, pagina, tamanho)
+                return list_rows(conn, slug, None, busca, pagina, tamanho)
         except psycopg.Error:
             raise database_error() from None
 
