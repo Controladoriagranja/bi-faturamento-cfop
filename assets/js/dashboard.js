@@ -9,6 +9,7 @@
   let opcoes = {};
   let grupos = [], ordenacao = null;
   let filtrosExibidos = null;
+  const freightNotice = new FreightPendingNotice($('freight-pending-notice'));
   const sortKeys = ["vendedor_pai", "qtde_nfs", "qtde_produto_por_nf", "peso_por_nf", "ticket_medio_por_nf"];
   const collator = new Intl.Collator("pt-BR", {sensitivity: "base", numeric: true});
   const headers = [...document.querySelectorAll("thead th")];
@@ -117,6 +118,7 @@
     status(num(payload.total.qtde_nfs) === 0 ? "Nenhuma NF encontrada para os filtros selecionados." : "Relatório atualizado.", "success");
   }
   function clearReport() {
+    freightNotice.set(null);
     filtrosExibidos = null;
     grupos = [];
     const tr = document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Consulta não disponível. Confira a mensagem acima.";tr.append(td);
@@ -138,6 +140,7 @@
       filtrosExibidos = structuredClone(parametros);
       state.save({applied:filtrosExibidos});
       render(result);
+      freightNotice.set(filtrosExibidos);
       if(!state.matchesDraft(parametros))status('Relatório atualizado. Há filtros alterados; clique em Consultar relatório para aplicá-los.');
     } catch(error) {
       if (error.name==="AbortError" || own!==sequence)return;
@@ -161,6 +164,8 @@
     try {
       opcoes=await apiGet(APP_CONFIG.endpoints.filtros);
       await filters.loadOptions({preserve:false});
+      const incoming=FreightContext.consume();
+      if(incoming)state.save({draft:incoming,applied:incoming});
       state.restore({data_inicio:opcoes.periodo_disponivel?.data_inicio || '',data_fim:opcoes.periodo_disponivel?.data_fim || ''});
       if ($("data-inicio").value && $("data-fim").value) await consultar(state.applied());
       else status("A fonte ainda não tem notas fiscais disponíveis.");

@@ -8,6 +8,7 @@
   <link rel="icon" href="assets/img/favicon-granja.png">
   <link rel="stylesheet" href="assets/css/app.css">
   <link rel="stylesheet" href="assets/css/navigation.css">
+  <link rel="stylesheet" href="assets/css/freight-pending-notice.css?v=20261210">
   <script src="assets/portal-filters.js?v=0853bf2351e7"></script><script defer src="assets/js/theme.js"></script>
   <script defer src="assets/js/config.js"></script>
   <script defer src="assets/js/api.js?v=2080e803a814"></script>
@@ -16,7 +17,9 @@
   <script defer src="assets/js/report-state.js"></script>
   <script defer src="assets/js/navigation.js"></script>
   <script defer src="assets/js/details.js?v=20261022-1"></script>
-  <script defer src="assets/js/dashboard.js?v=a055a172fe4b"></script>
+  <script defer src="assets/js/freight-context.js?v=20261210"></script>
+  <script defer src="assets/js/freight-pending-notice.js?v=20261210"></script>
+  <script defer src="assets/js/dashboard.js?v=20261210-fretes"></script>
 <link rel="stylesheet" href="assets/portal-filters.css?v=d217e8f417df"></head>
 <body data-page="faturamento">
 <main class="workspace">
@@ -32,6 +35,7 @@
     </div>
   </form>
   <div id="status" class="status" role="status" aria-live="polite">Preparando a consulta…</div>
+  <a id="freight-pending-notice" class="freight-pending-notice" href="frete-pendente.html" aria-live="polite" hidden></a>
   <section class="report-card" aria-labelledby="report-title">
     <header class="report-header"><h1 id="report-title">Qtde NFs, Produtos e Pesos por NF <span>Ave Nova / Real Alimentos / Ribeirão das Neves / Januária</span></h1><div class="period"><span>PERÍODO SELECIONADO</span><strong id="period-label">—</strong></div></header>
     <p class="scroll-hint">Deslize a tabela para ver os indicadores <span aria-hidden="true">→</span></p>
