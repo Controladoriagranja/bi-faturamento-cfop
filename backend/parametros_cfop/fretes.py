@@ -80,15 +80,18 @@ def record_decision(conn,item,actor,old,action):
        Jsonb(old['depois']) if old else None,Jsonb(data)])
 
 
-def lock_note(conn,item):
+def lock_note(conn,item,reader=None):
+    # O escritor nao precisa de SELECT/UPDATE no faturamento original.
+    # A assinatura e revalidada pelo motor ao aplicar uma decisao de frete zero.
+    reader=reader if reader is not None else conn
     if len(item.motivo.strip())<5:raise HTTPException(422,'Informe o motivo da decisao.')
     conn.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))',['frete_nf:'+str(item.key)])
-    full=conn.execute('''SELECT * FROM comercial.faturamento_cfop WHERE empresa_contexto=%s
+    full=reader.execute('''SELECT * FROM comercial.faturamento_cfop WHERE empresa_contexto=%s
       AND btrim(unidade_documento)=%s AND btrim(serie)=%s AND btrim(nota_numero)=%s
-      AND extract(year FROM data)::integer=%s FOR SHARE''',item.key).fetchall()
+      AND extract(year FROM data)::integer=%s''',item.key).fetchall()
     if not full or invoice_signature(full)!=item.assinatura_nf:
         raise HTTPException(409,'A NF mudou desde a consulta. Consulte novamente antes de salvar.')
-    eligible=conn.execute('SELECT id FROM '+SALES_VIEW+''' WHERE empresa_contexto=%s
+    eligible=reader.execute('SELECT id FROM '+SALES_VIEW+''' WHERE empresa_contexto=%s
       AND btrim(unidade_documento)=%s AND btrim(serie)=%s AND btrim(nota_numero)=%s
       AND extract(year FROM data)::integer=%s AND btrim(frete)='1'
       AND coalesce(frete_kg,0)=0 LIMIT 1''',item.key).fetchone()
@@ -153,13 +156,14 @@ def note_rows(conn,start,end):
     return sorted(notes,key=lambda r:(r['data'],r['empresa'],r['unidade'],r['serie'],r['nf']))
 
 
-def save_operational(conn,batch,actor):
+def save_operational(conn,batch,actor,reader=None):
+    reader=reader if reader is not None else conn
     keys=[f.key for f in batch.fretes]
     if len(set(keys))!=len(keys):raise HTTPException(422,'NF duplicada no lote.')
     results=[]
     for item in sorted(batch.fretes,key=lambda f:f.key):
         if item.unidade=='102':raise HTTPException(422,'Januaria usa custo mensal para tipo 1 e zero para tipos maiores que 1.')
-        full,old,decision=lock_note(conn,item)
+        full,old,decision=lock_note(conn,item,reader)
         from bi_generic.comparativo_fob.manual_freight import resolve_manual
         validity=resolve_manual(full[0],full,dict(frete_total=Decimal(1),versao=1))
         if validity.value is None:raise HTTPException(422,validity.formula)
@@ -178,7 +182,7 @@ def save_operational(conn,batch,actor):
             results.append(dict(empresa=item.empresa,unidade=item.unidade,serie=item.serie,nf=item.nf,ano_nf=item.ano_nf,sem_alteracao=True));continue
         fields={name:getattr(item,name) for name in Freight.model_fields}
         fields['frete_total']=total
-        saved=save_batch(conn,conn,Batch(fretes=[Freight(**fields)]),str(actor))[0]
+        saved=save_batch(reader,conn,Batch(fretes=[Freight(**fields)]),str(actor))[0]
         if ignored:record_decision(conn,item,actor,decision,'APLICAR_MANUAL')
         conn.execute('''INSERT INTO comercial.cfop_param_evento
           (cadastro,registro_id,usuario_id,motivo,antes,depois) VALUES (%s,%s,%s,%s,%s,%s)''',
@@ -187,8 +191,8 @@ def save_operational(conn,batch,actor):
     return results
 
 
-def ignore_note(conn,item,actor):
-    full,old,decision=lock_note(conn,item)
+def ignore_note(conn,item,actor,reader=None):
+    full,old,decision=lock_note(conn,item,reader)
     from bi_generic.comparativo_fob.manual_freight import resolve_manual
     check=resolve_manual(full[0],full,dict(ignorado=True,assinatura_nf=item.assinatura_nf))
     if check.value is None:raise HTTPException(422,check.formula)
@@ -230,7 +234,7 @@ def criar_router_fretes_operacionais(banco):
         actor=authorize_frete(request)
         if os.getenv('FOB_MASTER_ENABLED','0')!='1':raise HTTPException(409,'Fretes operacionais exigem FOB_MASTER_ENABLED=1 para aplicar os valores no calculo.')
         try:
-            with banco_escrita() as conn:result=save_operational(conn,body,int(actor))
+            with banco() as reader,banco_escrita() as conn:result=save_operational(conn,body,int(actor),reader)
             return dict(ok=True,fretes=public(result))
         except (psycopg.errors.SerializationFailure,psycopg.errors.DeadlockDetected,psycopg.errors.LockNotAvailable):
             raise HTTPException(409,'Conflito de atualizacao. Consulte as notas novamente.') from None
@@ -240,7 +244,7 @@ def criar_router_fretes_operacionais(banco):
         actor=authorize_frete(request)
         if os.getenv('FOB_MASTER_ENABLED','0')!='1':raise HTTPException(409,'Fretes operacionais exigem FOB_MASTER_ENABLED=1.')
         try:
-            with banco_escrita() as conn:return ignore_note(conn,body,int(actor))
+            with banco() as reader,banco_escrita() as conn:return ignore_note(conn,body,int(actor),reader)
         except (psycopg.errors.SerializationFailure,psycopg.errors.DeadlockDetected,psycopg.errors.LockNotAvailable):
             raise HTTPException(409,'Conflito de atualizacao. Consulte novamente.') from None
         except psycopg.Error:raise HTTPException(503,'Decisao nao confirmada. Consulte antes de reenviar.') from None

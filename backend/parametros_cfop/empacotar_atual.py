@@ -13,7 +13,7 @@ def sha(data):
 
 def main(source):
     root = Path(__file__).resolve().parents[2]
-    out = root / 'artifacts/fretes-kg-ignorar-20261210'
+    out = root / 'artifacts/fretes-correcao-503-20261210'
     out.mkdir(parents=True, exist_ok=True)
     source = Path(source)
     with ZipFile(source) as z:
@@ -86,14 +86,14 @@ def main(source):
                     arquivos_alterados=changes, arquivos_originais_preservados=len(files)-len(changes),
                     rotas=['/api/comercial/parametros-cfop', '/api/comercial/fretes-operacionais'],
                     banco_alterado=False, docker_executado=False, deploy_executado=False,
-                    observacao='Frete/kg convertido para total com Decimal e centavos; Ignorar confirma zero por evento auditado e assinatura da NF. Sem ALTER TABLE ou SQL a executar. Vinculo vendedor-pai preservado.')
+                    observacao='Leitura do faturamento pela factory banco(); escritor restrito a fretes e auditoria. Frete/kg e Ignorar preservados. Sem ALTER TABLE, GRANT ou SQL a executar.')
     files['api_zootecnico/manifesto-integracao-20261210.json'] = json.dumps(manifest, ensure_ascii=False, indent=2).encode()
     folder = out / 'pacote-completo'
     for name, data in files.items():
         target = folder.joinpath(*PurePosixPath(name).parts)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-    target = out / 'api_zootecnico_completo_fretes_kg_ignorar_20261210.zip'
+    target = out / 'api_zootecnico_completo_fretes_corrigido_503_20261210.zip'
     with ZipFile(target, 'w', ZIP_DEFLATED) as z:
         for name, data in sorted(files.items()):
             z.writestr(name, data)
