@@ -29,7 +29,8 @@
   function selectSpec() {
     spec=catalog.find(c=>c.slug===$('param-topic').value);
     $('param-title').replaceChildren(document.createTextNode(spec.title),el('span','Consulta e edição dos registros oficiais'));
-    $('param-note').textContent=['Os novos cadastros ainda não alteram os cálculos dos relatórios atuais.',...spec.calculated].join(' ');
+    const usage=spec.slug==='comissao_vendedor'?'O campo Vendedor pai controla o agrupamento do Faturamento por Vendedor Pai. Ao salvar, o relatório consulta o novo vínculo. Comissão (%) não altera o faturamento bruto.':spec.slug==='folha_vendedor'?'O vínculo oficial do Faturamento por Vendedor Pai fica em Despesas / Comissão por vendedor. Este cadastro pertence à folha.':'Este cadastro ainda não está integrado aos cálculos dos relatórios atuais.';
+    $('param-note').textContent=[usage,...spec.calculated].join(' ');
     $('param-new').disabled=!editable;
   }
   function render() {
@@ -89,7 +90,7 @@
     const data={};for(const f of spec.fields){let v=$('param-form').elements.namedItem(f.name).value.trim();if(['number','money','percent','integer'].includes(f.kind)&&v){if(v.includes(',')&&v.includes('.')){$('param-save-status').textContent='Não use separador de milhar. Exemplo: 1234,56.';return;}v=v.replace(',','.');}data[f.name]=v||null;}
     const payload={dados:data,motivo:$('param-reason').value.trim()};if(editing)payload.versao_esperada=editing.versao;
     saving=true;$('param-save').disabled=true;$('param-save-status').textContent='Salvando com histórico…';
-    try{await write(`${base}/${spec.slug}${editing?'/'+editing.id:''}`,editing?'PUT':'POST',payload);$('param-editor').close();await load();status('Cadastro salvo com histórico. O valor exibido agora é o registro oficial.');}
+    try{await write(`${base}/${spec.slug}${editing?'/'+editing.id:''}`,editing?'PUT':'POST',payload);window.ParameterUpdates?.publish(spec.slug);$('param-editor').close();await load();status('Cadastro salvo com histórico. O valor exibido agora é o registro oficial.');}
     catch(error){$('param-save-status').textContent=error.message;}
     finally{saving=false;$('param-save').disabled=false;}
   });

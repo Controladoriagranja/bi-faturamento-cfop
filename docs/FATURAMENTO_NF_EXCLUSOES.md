@@ -103,3 +103,35 @@ As consultas preparadas para filtros, resumo, detalhes de notas/itens,
 ordenação, paginação, nota mantida, nota excluída e busca são verificadas
 diretamente no PostgreSQL, em transações somente leitura. A camada HTTP,
 autenticação e Worker precisam ser homologados depois da instalação.
+
+## Vínculo com Parâmetros CFOP — 10/12/2026
+
+O Faturamento por Vendedor Pai agora lê o campo `vendedor_pai` de
+`comercial.cfop_param_comissao_vendedor` (Despesas → Comissão por vendedor).
+O registro atual, com `vigencia_fim IS NULL`, prevalece independentemente do
+período consultado. A comissão percentual não altera o faturamento bruto.
+
+`comercial.vw_vinculo_vendedor_pai_atual` entrega um vínculo por vendedor,
+normalizando zeros à esquerda somente na comparação. Quando não existe
+parâmetro, preserva o vínculo de `comercial.vendedor_grupo`; inicialmente isso
+ocorre para 589 e 881. Grupos conflitantes não são escolhidos arbitrariamente:
+a auditoria de NFs impede publicar indicadores com essa ambiguidade.
+As unidades 180 e 102 mantêm seus grupos fixos.
+
+`comercial.vw_nf_por_vendedor_pai_faturamento` foi atualizada para esse vínculo.
+Resumo, filtros e detalhes continuam nos mesmos endpoints e contratos da API.
+Não houve mudança dos filtros de itens, chaves de NF ou valores financeiros.
+O SQL está em `backend/sql/009_faturamento_vendedor_pai_parametros.sql`, já
+aplicado nesta implantação. Não é necessário executá-lo novamente.
+
+Controle real de 01–06/12/2026 antes/depois: 2.476 NFs, 5.318 itens,
+2.643.541 kg e R$ 17.789.854,94 preservados; zero conflitos ou duplicidades
+no vínculo atual. Backup da definição e evidências estão em
+`artifacts/vendedor-pai-parametros-20261210/`.
+
+O frontend notifica as outras abas após salvar Comissão por vendedor e
+reconsulta o relatório ao retornar. Filtros ainda não aplicados são preservados;
+nesse caso, o usuário recebe orientação para consultar. Outras sessões recebem
+o vínculo atual na próxima consulta. Publicar o frontend é necessário para os
+eventos automáticos; a leitura do vínculo novo já está ativa no PostgreSQL.
+Não requer novo ZIP, reconstrução do Docker ou mudança de permissões CENTRAL.

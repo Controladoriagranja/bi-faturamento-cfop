@@ -66,6 +66,8 @@
 
 
 /* Integration only: reuse each portal's existing controls in the mobile surface. */
+/* O segundo botao pertence ao painel mobile; no desktop vale o original do quadro. */
+.portal-filter-home > button{display:none}
 .portal-panel-blocked{visibility:hidden!important;pointer-events:none!important}
 .portal-legacy-loading{display:none!important}
 .api-header-status{display:flex!important;align-items:center!important;gap:10px;flex:0 1 auto;min-width:0;max-width:100%}

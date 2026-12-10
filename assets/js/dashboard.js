@@ -9,6 +9,7 @@
   let opcoes = {};
   let grupos = [], ordenacao = null;
   let filtrosExibidos = null;
+  let updatedAt=0, mappingPending=false;
   const freightNotice = new FreightPendingNotice($('freight-pending-notice'));
   const sortKeys = ["vendedor_pai", "qtde_nfs", "qtde_produto_por_nf", "peso_por_nf", "ticket_medio_por_nf"];
   const collator = new Intl.Collator("pt-BR", {sensitivity: "base", numeric: true});
@@ -140,6 +141,8 @@
       filtrosExibidos = structuredClone(parametros);
       state.save({applied:filtrosExibidos});
       render(result);
+      updatedAt=Date.now();
+      mappingPending=false;
       freightNotice.set(filtrosExibidos);
       if(!state.matchesDraft(parametros))status('Relatório atualizado. Há filtros alterados; clique em Consultar relatório para aplicá-los.');
     } catch(error) {
@@ -160,6 +163,15 @@
     $('data-inicio').focus();
   });
   for (const id of ["data-inicio","data-fim"]) $(id).addEventListener("change",()=>status("Período alterado. Clique em Consultar relatório."));
+  function refreshMapping(force=false){
+    if(!filtrosExibidos||document.hidden||(!force&&!mappingPending&&Date.now()-updatedAt<10000))return;
+    if(!state.matchesDraft(filtrosExibidos)||window.PortalFilterUI?.isEditing){if(force)status('Vínculo de vendedor-pai atualizado. Consulte o relatório para aplicar com os filtros desejados.');return;}
+    consultar(structuredClone(filtrosExibidos));
+  }
+  window.ParameterUpdates?.subscribe(cadastro=>{if(cadastro==='comissao_vendedor'){mappingPending=true;refreshMapping(true);}});
+  window.addEventListener('focus',()=>refreshMapping());
+  window.addEventListener('pageshow',event=>refreshMapping(event.persisted));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMapping();});
   async function iniciar() {
     try {
       opcoes=await apiGet(APP_CONFIG.endpoints.filtros);
