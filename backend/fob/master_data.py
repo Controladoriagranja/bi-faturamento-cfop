@@ -131,10 +131,10 @@ def priority(rule):
 
 class MasterCatalog:
     """Consome apenas cadastros vigentes; desconhecido nunca é zero implícito."""
-    def __init__(self,rules,monthly=(),invoices=None,payroll=None):
+    def __init__(self,rules,monthly=(),invoices=None,payroll=None,manuals=None):
         self.rules=list(rules);validate_rules(self.rules)
         self.monthly={day(r['competencia']):r for r in monthly}
-        self.invoices=invoices or {};self.payroll=payroll or {}
+        self.invoices=invoices or {};self.payroll=payroll or {};self.manuals=manuals or {}
         # Válido somente nesta instância/consulta; não reutiliza uma assinatura
         # depois de nova leitura ou alteração do faturamento.
         self._invoice_checks={};self._invoice_eligibility={}
@@ -211,6 +211,11 @@ class MasterCatalog:
                     'tipo de frete ausente ou sem regra comprovada','pendente_tipo_frete_januaria')
             return monthly_rate(item['data'],self.monthly)
         key=invoice_key(item);full=self.invoices.get(key,[])
+        # Portal prevalece apenas no universo tipo 1 com origem zero/nula.
+        # Frete original valido e Januaria conservam suas regras anteriores.
+        if eligible(item) and key in self.manuals:
+            from .manual_freight import resolve_manual
+            return resolve_manual(item,full,self.manuals[key])
         item_id=item_identity(item)
         keyed={**item, 'ano_nf':key[4], 'chave_item':item_id}
         selected=self.candidates('frete',keyed)

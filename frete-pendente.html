@@ -1,11 +1,15 @@
 <!doctype html>
-<html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="0;url=comparativo-fob.html">
-  <title>Comparativo PM FOB · Granja Brasília</title>
-  <script>location.replace(new URL('comparativo-fob.html',location.href));</script>
-</head>
-<body><p>Os preenchimentos são feitos nas planilhas-mestre. <a href="comparativo-fob.html">Abrir Comparativo PM FOB</a>.</p></body>
-</html>
+<html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fretes a preencher · Granja Brasília</title><link rel="icon" href="assets/img/favicon-granja.png"><link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/navigation.css"><link rel="stylesheet" href="assets/css/fretes-operacionais.css"><script defer src="assets/js/theme.js"></script><script defer src="assets/js/config.js"></script><script defer src="assets/js/api.js"></script><script defer src="assets/js/navigation.js?v=fretes-20261209"></script><script defer src="assets/js/fretes-operacionais.js"></script></head>
+<body data-page="frete-pendente"><main class="workspace freight-ops">
+<div class="brand-row"><img src="assets/img/logo-granja-brasilia-clara.png" alt="Granja Brasília"><div><span class="eyebrow">COMERCIAL</span><p>Fretes a preencher</p></div><button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema"><span data-theme-icon>◐</span></button></div>
+<form id="fretes-filters" class="filter-card"><div class="filter-heading"><div class="filter-title"><strong>Notas da base tratada</strong><span>Informe o frete total por NF. O sistema calcula o valor por kg.</span></div><button class="filter-reset-button" id="fretes-clear" type="button">Limpar filtros</button></div>
+<div class="fretes-fields"><label class="field">Data inicial<input type="date" id="fretes-start" required></label><label class="field">Data final<input type="date" id="fretes-end" required></label><label class="field">Unidade<select id="fretes-unit"><option value="">Todas</option><option value="10">Ave Nova (10)</option><option value="111">Real Alimentos (111)</option><option value="180">Ribeirão das Neves (180)</option></select></label><label class="field">Situação<select id="fretes-status-filter"><option value="PENDENTE">A preencher</option><option value="PREENCHIDO">Preenchidos no Portal</option><option value="REVISAR_IDENTIFICACAO">Revisar identificação</option><option value="COBERTO_CADASTRO">Já atendidos por cadastro</option><option value="TODOS">Todas</option></select></label><label class="field">Buscar NF ou cliente<input id="fretes-search" type="search" maxlength="100"></label><button class="primary-button" type="submit">Consultar <span aria-hidden="true">→</span></button></div></form>
+<p id="fretes-message" class="status" role="status" aria-live="polite">Aguardando consulta autenticada.</p>
+<div id="fretes-summary" class="fretes-summary" aria-label="Resumo das notas"></div>
+<section class="report-card"><header class="report-header"><h1>Frete manual por nota fiscal<span>Somente tipo 1 com frete da origem zero ou não informado</span></h1><span id="fretes-period">—</span></header>
+<div class="fretes-tools"><p><span class="fretes-input-key"></span> Preencha as células amarelas com o <strong>total da NF em R$</strong>. Frete/kg = total ÷ peso integral da nota. Fretes existentes não são somados novamente.</p><label class="field">Motivo do preenchimento ou ajuste<input id="fretes-reason" type="text" minlength="5" maxlength="500" placeholder="Ex.: valor conferido com a transportadora"></label></div>
+<div class="fretes-scroll" tabindex="0" aria-label="Notas fiscais; role horizontalmente em telas pequenas"><table><thead><tr><th>NF / Série</th><th>Empresa / Unidade</th><th>Data</th><th>Cliente</th><th>Peso integral (kg)</th><th>Itens da NF</th><th>Situação</th><th>Frete total (R$)</th><th>Frete/kg (R$)</th><th>Conferir</th></tr></thead><tbody id="fretes-body"><tr><td colspan="10">Consulte o período para identificar as notas.</td></tr></tbody></table></div>
+<footer class="fretes-pagination"><button type="button" id="fretes-prev" disabled>← Anterior</button><span id="fretes-count">—</span><button type="button" id="fretes-next" disabled>Próxima →</button></footer></section>
+<div class="fretes-save"><span id="fretes-dirty">Nenhum preenchimento alterado.</span><button type="button" id="fretes-save" class="primary-button" disabled>Salvar preenchimentos</button></div>
+<p class="fretes-help">Januária (102) segue regra própria: tipo 1 usa custo mensal; tipos maiores que 1 usam frete zero. Não aparece nesta lista de preenchimento por NF. Notas com peso inválido, datas/clientes diferentes ou itens indistinguíveis ficam para revisão.</p>
+</main><dialog id="fretes-dialog" aria-labelledby="fretes-dialog-title"><header><h2 id="fretes-dialog-title">Conferir nota</h2><button type="button" id="fretes-close">Fechar ×</button></header><div id="fretes-dialog-body"></div></dialog></body></html>
