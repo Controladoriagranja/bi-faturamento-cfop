@@ -5,6 +5,9 @@ from decimal import Decimal, localcontext, ROUND_HALF_UP
 from uuid import uuid5, NAMESPACE_URL
 import psycopg
 import os
+import logging
+from contextlib import contextmanager
+from psycopg.rows import dict_row
 from fastapi import APIRouter, Request, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 from typing import Literal
@@ -16,6 +19,64 @@ from bi_generic.comparativo_fob.master_data import MasterCatalog, pending_rows, 
 from bi_generic.comparativo_fob.manual_freight import read_manuals,read_decisions
 
 PREFIX='/api/comercial/fretes-operacionais'
+logger=logging.getLogger(__name__)
+
+
+def writer_source():
+    # Somente conexoes de ESCRITA explicitamente configuradas. Nunca reutiliza
+    # PGUSER/PGPASSWORD, banco() de leitura ou credenciais do navegador.
+    return next((key for key in ('FRETE_WRITE_DATABASE_URL','PARAMETROS_CFOP_WRITE_DATABASE_URL') if os.getenv(key)),None)
+
+
+@contextmanager
+def operational_writer():
+    source=writer_source()
+    if source is None:raise HTTPException(503,'Configure FRETE_WRITE_DATABASE_URL ou PARAMETROS_CFOP_WRITE_DATABASE_URL no conteiner da API.')
+    if source=='FRETE_WRITE_DATABASE_URL':
+        with banco_escrita() as conn:
+            check=conn.execute("SELECT current_database()='bi_granja' AS banco_correto,current_setting('transaction_read_only')='off' AS escrita_habilitada").fetchone()
+            if not check['banco_correto'] or not check['escrita_habilitada']:
+                raise HTTPException(503,'A conexao de escrita precisa apontar para bi_granja e permitir gravacao.')
+            yield conn
+    else:
+        with psycopg.connect(os.environ[source],row_factory=dict_row,connect_timeout=5,
+                application_name='portal_bi_frete_manual',options='-c statement_timeout=10000 -c lock_timeout=3000') as conn:
+            check=conn.execute("SELECT current_database()='bi_granja' AS banco_correto,current_setting('transaction_read_only')='off' AS escrita_habilitada").fetchone()
+            if not check['banco_correto'] or not check['escrita_habilitada']:
+                raise HTTPException(503,'A conexao de escrita precisa apontar para bi_granja e permitir gravacao.')
+            yield conn
+
+
+def writer_status():
+    source=writer_source()
+    if not source:return dict(disponivel=False,codigo='ESCRITA_NAO_CONFIGURADA',
+        mensagem='A API consulta os dados, mas nao tem conexao de gravacao configurada. Configure FRETE_WRITE_DATABASE_URL ou PARAMETROS_CFOP_WRITE_DATABASE_URL no conteiner. Nao envie senhas no Portal.')
+    try:
+        with operational_writer() as conn:
+            check=conn.execute("""SELECT current_database()='bi_granja' banco_correto,
+              current_setting('transaction_read_only')='off' escrita_habilitada""").fetchone()
+            if not check['banco_correto'] or not check['escrita_habilitada']:
+                return dict(disponivel=False,codigo='ESCRITA_SOMENTE_LEITURA_OU_BANCO_INVALIDO',mensagem='A conexao configurada nao aponta para bi_granja com gravacao habilitada.')
+            grants=conn.execute("""SELECT
+              has_table_privilege(current_user,'comercial.frete_manual_nf','SELECT') ler_fretes,
+              has_table_privilege(current_user,'comercial.frete_manual_nf','INSERT') inserir_fretes,
+              has_table_privilege(current_user,'comercial.frete_manual_nf','UPDATE') alterar_fretes,
+              has_table_privilege(current_user,'comercial.cfop_param_evento','SELECT') ler_historico,
+              has_table_privilege(current_user,'comercial.cfop_param_evento','INSERT') inserir_historico,
+              CASE WHEN pg_get_serial_sequence('comercial.cfop_param_evento','id') IS NULL THEN true
+                ELSE has_sequence_privilege(current_user,pg_get_serial_sequence('comercial.cfop_param_evento','id'),'USAGE') END sequencia_historico,
+              CASE WHEN pg_get_serial_sequence('comercial.frete_manual_nf','id') IS NULL THEN true
+                ELSE has_sequence_privilege(current_user,pg_get_serial_sequence('comercial.frete_manual_nf','id'),'USAGE') END sequencia_fretes""").fetchone()
+            missing=[key for key,allowed in grants.items() if not allowed]
+            if missing:return dict(disponivel=False,codigo='ESCRITA_SEM_PERMISSAO',mensagem='A conexao de gravacao esta sem permissoes para: '+', '.join(missing)+'. Solicite a conferencia ao administrador da API.')
+        return dict(disponivel=True,codigo='ESCRITA_PRONTA',mensagem='Conexao e permissoes de gravacao verificadas por leitura.')
+    except HTTPException:
+        return dict(disponivel=False,codigo='ESCRITA_CONFIGURACAO_INVALIDA',mensagem='Confira a configuracao da conexao de escrita para bi_granja no conteiner da API.')
+    except psycopg.Error as error:
+        state=getattr(error,'sqlstate',None)
+        logger.warning('FOB fretes: diagnostico escritor falhou; sqlstate=%s',state)
+        code='ESCRITA_AUTENTICACAO_RECUSADA' if state in ('28P01','28000') else 'ESCRITA_ESTRUTURA_AUSENTE' if state in ('42P01','42704','42703') else 'ESCRITA_SEM_PERMISSAO' if state=='42501' else 'ESCRITA_CONEXAO_FALHOU'
+        return dict(disponivel=False,codigo=code,mensagem='Nao foi possivel validar a conexao de gravacao. Confira usuario, senha, rede e estrutura na API; nenhuma senha e exibida neste diagnostico.')
 
 
 class FreightEdit(Freight):
@@ -234,20 +295,28 @@ def criar_router_fretes_operacionais(banco):
         actor=authorize_frete(request)
         if os.getenv('FOB_MASTER_ENABLED','0')!='1':raise HTTPException(409,'Fretes operacionais exigem FOB_MASTER_ENABLED=1 para aplicar os valores no calculo.')
         try:
-            with banco() as reader,banco_escrita() as conn:result=save_operational(conn,body,int(actor),reader)
+            with banco() as reader,operational_writer() as conn:result=save_operational(conn,body,int(actor),reader)
             return dict(ok=True,fretes=public(result))
         except (psycopg.errors.SerializationFailure,psycopg.errors.DeadlockDetected,psycopg.errors.LockNotAvailable):
             raise HTTPException(409,'Conflito de atualizacao. Consulte as notas novamente.') from None
-        except psycopg.Error:raise HTTPException(503,'Gravacao nao confirmada. Consulte novamente antes de reenviar.') from None
+        except psycopg.Error as error:
+            logger.warning('FOB fretes: salvar falhou; sqlstate=%s',getattr(error,'sqlstate',None))
+            raise HTTPException(503,'Gravacao nao confirmada. Consulte novamente antes de reenviar.') from None
     @router.put('/ignorar')
     def ignorar(request:Request,body:IgnoreInput):
         actor=authorize_frete(request)
         if os.getenv('FOB_MASTER_ENABLED','0')!='1':raise HTTPException(409,'Fretes operacionais exigem FOB_MASTER_ENABLED=1.')
         try:
-            with banco() as reader,banco_escrita() as conn:return ignore_note(conn,body,int(actor),reader)
+            with banco() as reader,operational_writer() as conn:return ignore_note(conn,body,int(actor),reader)
         except (psycopg.errors.SerializationFailure,psycopg.errors.DeadlockDetected,psycopg.errors.LockNotAvailable):
             raise HTTPException(409,'Conflito de atualizacao. Consulte novamente.') from None
-        except psycopg.Error:raise HTTPException(503,'Decisao nao confirmada. Consulte antes de reenviar.') from None
+        except psycopg.Error as error:
+            logger.warning('FOB fretes: ignorar falhou; sqlstate=%s',getattr(error,'sqlstate',None))
+            raise HTTPException(503,'Decisao nao confirmada. Consulte antes de reenviar.') from None
+    @router.get('/diagnostico')
+    def diagnostico(request:Request):
+        authorize_frete(request)
+        return dict(versao='fretes-operacionais-20261210-escrita',somente_leitura=True,origem_configuracao=writer_source(),**writer_status())
     @router.get('/historico')
     def historico(request:Request,empresa:str,unidade:str,serie:str,nf:str,ano_nf:int):
         authorize_frete(request)

@@ -29,7 +29,8 @@
   function selectSpec() {
     spec=catalog.find(c=>c.slug===$('param-topic').value);
     $('param-title').replaceChildren(document.createTextNode(spec.title),el('span','Consulta e edição dos registros oficiais'));
-    const usage=spec.slug==='comissao_vendedor'?'O campo Vendedor pai controla o agrupamento do Faturamento por Vendedor Pai. Ao salvar, o relatório consulta o novo vínculo. Comissão (%) não altera o faturamento bruto.':spec.slug==='folha_vendedor'?'O vínculo oficial do Faturamento por Vendedor Pai fica em Despesas / Comissão por vendedor. Este cadastro pertence à folha.':'Este cadastro ainda não está integrado aos cálculos dos relatórios atuais.';
+    const integrated=['produto_familia','comissao_vendedor','folha_vendedor','folha_gestor','calendario_folha','comissao_cd','contrato','pallet_valor','pallet_cliente','logistica_reversa','descarga'];
+    const usage=spec.slug==='comissao_vendedor'?'Vendedor pai controla o agrupamento do Faturamento por Vendedor Pai. Canal e comissão também alimentam o novo Comparativo PM FOB conforme as fórmulas da folha.':integrated.includes(spec.slug)?'Este cadastro alimenta o Comparativo PM FOB com parâmetros atuais. Salvar pode alterar também os períodos anteriores consultados.':'Este cadastro ainda não está integrado aos cálculos dos relatórios atuais.';
     $('param-note').textContent=[usage,...spec.calculated].join(' ');
     $('param-new').disabled=!editable;
   }
@@ -66,10 +67,15 @@
     $('param-editor-title').textContent=`${row?'Editar':'Novo cadastro'} · ${spec.title}`;
     $('param-fields').replaceChildren(...spec.fields.map(f=>{
       const label=el('label',f.label,'field');let input;
-      if(f.kind==='target'){input=el('select');['cliente','rede'].forEach(v=>{const o=el('option',v);o.value=v;input.append(o);});}
+      const choices=f.name==='adicional_modo'?[['DIGITADO','Adicional informado'],['UM_DOZE','1/12 da comissão']]:f.name==='percentual_origem'?[['FOLHA','Percentual deste cadastro de folha'],['COMISSAO_VENDEDOR','Despesas → Comissão por vendedor']]:['dsr_comissao','dsr_premio','base_encargos'].includes(f.name)?[['0','Não'],['1','Sim']]:spec.slug==='folha_gestor'&&f.name==='nivel'?[['1','Superior 1'],['2','Superior 2'],['3','Superior 3']]:null;
+      if(choices){input=el('select');const empty=el('option','Selecione');empty.value='';input.append(empty);for(const [value,label] of choices){const option=el('option',label);option.value=value;input.append(option);}}
+      else if(f.kind==='target'){input=el('select');['cliente','rede'].forEach(v=>{const o=el('option',v);o.value=v;input.append(o);});}
       else if(f.kind==='longtext'){input=el('textarea');input.rows=3;input.maxLength=2000;}
       else {input=el('input');input.type=f.kind==='month'?'month':'text';input.maxLength=200;if(['number','money','percent','integer'].includes(f.kind)){input.inputMode=f.kind==='integer'?'numeric':'decimal';input.placeholder=f.kind==='percent'?'Ex.: 3 para 3%':'Ex.: 0,50';}}
       input.name=f.name;input.required=f.required;input.value=row?.[f.name]??'';input.disabled=!!row&&f.key;label.append(input);
+      if(choices&&f.kind==='integer'&&row?.[f.name]!==null&&row?.[f.name]!==undefined)input.value=String(Number(row[f.name]));
+      if(choices)input.required=true;
+      if(spec.slug==='calendario_folha'&&['dias_uteis','domingos_feriados'].includes(f.name)){input.readOnly=true;input.required=false;input.placeholder='Calculado ao salvar a competência';}
       if(f.key)label.append(el('small','Identificador: preserve os zeros à esquerda.'));
       return label;
     }));
@@ -106,7 +112,10 @@
   $('param-filters').onsubmit=e=>{e.preventDefault();load();};$('param-topic').onchange=()=>{selectSpec();load();};$('param-new').onclick=()=>openEditor();
   $('param-prev').onclick=()=>{if(page>1){page--;load(false);}};$('param-next').onclick=()=>{if(page*30<total){page++;load(false);}};
   $('param-clear').onclick=()=>{if(!catalog.length)return;$('param-search').value='';chooseSection(catalog[0].section);load();};
-  function restoreFilters(){let saved={};try{saved=JSON.parse(sessionStorage.getItem(storage)||'{}')||{};}catch(_){}$('param-search').value=typeof saved.search==='string'?saved.search:'';chooseSection(catalog.some(c=>c.section===saved.section)?saved.section:catalog[0].section,saved.topic);render();}
+  function restoreFilters(){let saved={};try{saved=JSON.parse(sessionStorage.getItem(storage)||'{}')||{};}catch(_){}
+    const incoming=catalog.find(c=>c.slug===new URL(location.href).searchParams.get('cadastro'));
+    if(incoming)saved={section:incoming.section,topic:incoming.slug,search:''};
+    $('param-search').value=typeof saved.search==='string'?saved.search:'';chooseSection(catalog.some(c=>c.section===saved.section)?saved.section:catalog[0].section,saved.topic);render();}
   async function init(){
     // Metadados locais permitem revisar a estrutura; nunca simulam dados salvos.
     catalog=window.CFOP_PARAM_CATALOG||[];if(catalog.length)restoreFilters();

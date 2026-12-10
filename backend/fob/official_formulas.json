@@ -1,0 +1,23 @@
+{
+  "sha256": "16c97fe9f463ed5455a9c429ac175355eeb397544a122d30a4c5260faef791a6",
+  "arquivo": "AnalisePreco01 a 06.12.xlsx",
+  "aba": "Comissão ",
+  "encargos": [
+    "0.08",
+    "0.2",
+    "0.058",
+    "0.03",
+    "-0.015",
+    "0.083",
+    "0.007",
+    "0.006",
+    "0.111",
+    "0.009",
+    "0.008"
+  ],
+  "origem_encargos": "R3:AB3",
+  "comissao_base": "valor_produto",
+  "contrato_base": "valor_total_faturado",
+  "administracao_rn": "0.25+0.07+0.06",
+  "pallet_divisor": "1000"
+}

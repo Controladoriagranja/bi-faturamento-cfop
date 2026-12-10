@@ -16,9 +16,17 @@ CATALOG=[
  dataset('folha_vendedor','Comissão','Parâmetros de folha por vendedor',[
   field('vendedor','Código do vendedor',key=True),field('nome','Nome'),field('vendedor_pai','Vendedor pai',required=False),
   field('superior_1','Superior 1',required=False),field('superior_2','Superior 2',required=False),field('superior_3','Superior 3',required=False),
-  field('salario','Salário fixo (R$)','money'),field('premio','Prêmio (R$)','money'),field('comissao','Comissão (%)','percent'),field('adicional_rca','Adicional RCA (%)','percent')]),
+  field('salario','Salário fixo (R$)','money'),field('premio','Prêmio (R$)','money'),field('comissao','Comissão (%)','percent'),field('adicional_rca','Adicional RCA (%)','percent'),
+  field('adicional_modo','Adicional: DIGITADO ou UM_DOZE',required=False),
+  field('percentual_origem','Percentual: FOLHA ou COMISSAO_VENDEDOR',required=False),
+  field('dsr_comissao','DSR da comissão (0=não; 1=sim)','integer',False),field('dsr_premio','DSR do prêmio (0=não; 1=sim)','integer',False),field('base_encargos','Calcular encargos (0=não; 1=sim)','integer',False)]),
+ dataset('folha_gestor','Comissão','Gestores e rateio da folha',[
+  field('codigo','Identificador do gestor',key=True),field('nome','Nome'),field('nivel','Nível de supervisão (1, 2 ou 3)','integer'),
+  field('salario','Salário fixo (R$)','money'),field('premio','Prêmio (R$)','money'),field('comissao','Comissão (%)','percent'),field('adicional_rca','Adicional RCA (%)','percent'),
+  field('base_manual','Base total manual (R$), somente quando explícita no modelo','money',False),
+  field('dsr_comissao','DSR da comissão (0=não; 1=sim)','integer'),field('dsr_premio','DSR do prêmio (0=não; 1=sim)','integer'),field('base_encargos','Calcular encargos (0=não; 1=sim)','integer')],['Custos e rateios são calculados pela equipe vinculada nos superiores dos vendedores. Encargos seguem as fórmulas comprovadas do Excel.']),
  dataset('calendario_folha','Comissão','Calendário mensal da folha',[
-  field('competencia','Competência AAAA-MM','month',key=True),field('dias_uteis','Dias úteis','integer'),field('domingos_feriados','Domingos e feriados','integer'),field('dias_periodo','Dias corridos cobertos','integer')],['Dias do mês: calculados pela competência. Encargos e rateios não são campos de resultado editáveis.']),
+  field('competencia','Competência AAAA-MM','month',key=True),field('dias_uteis','Dias úteis calculados (seg-sex)','integer'),field('domingos_feriados','Domingos e feriados calculados','integer'),field('dias_periodo','Dias corridos cobertos','integer'),field('feriados_locais','Feriados locais: AAAA-MM-DD separados por vírgula','longtext',False)],['Dias úteis: segunda a sexta, descontando a referência nacional e os feriados locais cadastrados. Domingos/feriados sem duplicação. Pontos facultativos não são incluídos automaticamente. Conferir o calendário adotado pela empresa.']),
  dataset('estado','Despesas','Despesas por estado',[field('uf','UF',key=True),field('descricao','Descrição'),field('frete_kg','Frete (R$/kg)','number',False),field('comissao','Comissão (%)','percent',False)]),
  dataset('comissao_vendedor','Despesas','Comissão por vendedor',[
   field('vendedor','Código do vendedor',key=True),field('nome','Nome'),field('comissao','Comissão (%)','percent'),field('canal','Canal de venda'),field('vendedor_pai','Vendedor pai')],['Adicional de 1/12: comissão dividida por 12. Não substitui automaticamente a folha.']),
@@ -45,6 +53,12 @@ def natural_key(spec, data):
 def validate(slug,data):
     spec=REGISTRY[slug]
     if not isinstance(data,dict) or set(data)-{f['name'] for f in spec['fields']}:raise ValueError('Campos desconhecidos no cadastro.')
+    if slug=='calendario_folha':
+        from .calendario import calendar_counts
+        try:
+            y,m=map(int,str(data.get('competencia')).split('-'));cal=calendar_counts(y,m,data.get('feriados_locais'))
+        except (ValueError,TypeError):raise ValueError('Competência ou feriados locais inválidos.') from None
+        data={**data,'dias_uteis':cal['dias_uteis'],'domingos_feriados':cal['domingos_feriados']}
     out={}
     for f in spec['fields']:
         v=data.get(f['name']);kind=f['kind']
@@ -75,6 +89,12 @@ def validate(slug,data):
         import calendar
         y,m=map(int,out['competencia'].split('-'));days=calendar.monthrange(y,m)[1]
         if any(out[k]>days for k in ('dias_uteis','domingos_feriados','dias_periodo')) or out['dias_periodo']<1:raise ValueError('Dias incompatíveis com a competência.')
+    if slug in ('folha_vendedor','folha_gestor'):
+        for key in ('dsr_comissao','dsr_premio','base_encargos'):
+            if out.get(key) is not None and out[key] not in (0,1):raise ValueError('Use 0 ou 1 em '+key+'.')
+        if slug=='folha_vendedor' and out.get('adicional_modo') not in (None,'DIGITADO','UM_DOZE'):raise ValueError('Adicional deve ser DIGITADO ou UM_DOZE.')
+        if slug=='folha_vendedor' and out.get('percentual_origem') not in (None,'FOLHA','COMISSAO_VENDEDOR'):raise ValueError('Origem do percentual deve ser FOLHA ou COMISSAO_VENDEDOR.')
+        if slug=='folha_gestor' and out['nivel'] not in (1,2,3):raise ValueError('Nível do gestor deve ser 1, 2 ou 3.')
     return out
 
 def ddl():

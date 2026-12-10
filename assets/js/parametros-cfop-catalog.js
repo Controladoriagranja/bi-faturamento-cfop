@@ -1,9 +1,10 @@
-// Gerado a partir de backend/parametros_cfop/catalog.py; somente metadados.
+// Metadados do catalogo oficial.
 window.CFOP_PARAM_CATALOG = [
   {
     "slug": "produto_familia",
     "section": "De-Para",
     "title": "Família por produto",
+    "table": "cfop_param_produto_familia",
     "fields": [
       {
         "name": "produto",
@@ -26,6 +27,7 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "condicao_pagamento",
     "section": "Condições de pagamento",
     "title": "Condições de pagamento",
+    "table": "cfop_param_condicao_pagamento",
     "fields": [
       {
         "name": "codigo",
@@ -48,6 +50,7 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "cidade_regiao",
     "section": "Cidades e regiões",
     "title": "Região por cidade",
+    "table": "cfop_param_cidade_regiao",
     "fields": [
       {
         "name": "cidade",
@@ -70,6 +73,7 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "folha_vendedor",
     "section": "Comissão",
     "title": "Parâmetros de folha por vendedor",
+    "table": "cfop_param_folha_vendedor",
     "fields": [
       {
         "name": "vendedor",
@@ -140,14 +144,138 @@ window.CFOP_PARAM_CATALOG = [
         "kind": "percent",
         "required": true,
         "key": false
+      },
+      {
+        "name": "adicional_modo",
+        "label": "Adicional: DIGITADO ou UM_DOZE",
+        "kind": "text",
+        "required": false,
+        "key": false
+      },
+      {
+        "name": "percentual_origem",
+        "label": "Percentual: FOLHA ou COMISSAO_VENDEDOR",
+        "kind": "text",
+        "required": false,
+        "key": false
+      },
+      {
+        "name": "dsr_comissao",
+        "label": "DSR da comissão (0=não; 1=sim)",
+        "kind": "integer",
+        "required": false,
+        "key": false
+      },
+      {
+        "name": "dsr_premio",
+        "label": "DSR do prêmio (0=não; 1=sim)",
+        "kind": "integer",
+        "required": false,
+        "key": false
+      },
+      {
+        "name": "base_encargos",
+        "label": "Calcular encargos (0=não; 1=sim)",
+        "kind": "integer",
+        "required": false,
+        "key": false
       }
     ],
     "calculated": []
   },
   {
+    "slug": "folha_gestor",
+    "section": "Comissão",
+    "title": "Gestores e rateio da folha",
+    "table": "cfop_param_folha_gestor",
+    "fields": [
+      {
+        "name": "codigo",
+        "label": "Identificador do gestor",
+        "kind": "text",
+        "required": true,
+        "key": true
+      },
+      {
+        "name": "nome",
+        "label": "Nome",
+        "kind": "text",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "nivel",
+        "label": "Nível de supervisão (1, 2 ou 3)",
+        "kind": "integer",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "salario",
+        "label": "Salário fixo (R$)",
+        "kind": "money",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "premio",
+        "label": "Prêmio (R$)",
+        "kind": "money",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "comissao",
+        "label": "Comissão (%)",
+        "kind": "percent",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "adicional_rca",
+        "label": "Adicional RCA (%)",
+        "kind": "percent",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "base_manual",
+        "label": "Base total manual (R$), somente quando explícita no modelo",
+        "kind": "money",
+        "required": false,
+        "key": false
+      },
+      {
+        "name": "dsr_comissao",
+        "label": "DSR da comissão (0=não; 1=sim)",
+        "kind": "integer",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "dsr_premio",
+        "label": "DSR do prêmio (0=não; 1=sim)",
+        "kind": "integer",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "base_encargos",
+        "label": "Calcular encargos (0=não; 1=sim)",
+        "kind": "integer",
+        "required": true,
+        "key": false
+      }
+    ],
+    "calculated": [
+      "Custos e rateios são calculados pela equipe vinculada nos superiores dos vendedores. Encargos seguem as fórmulas comprovadas do Excel."
+    ]
+  },
+  {
     "slug": "calendario_folha",
     "section": "Comissão",
     "title": "Calendário mensal da folha",
+    "table": "cfop_param_calendario_folha",
     "fields": [
       {
         "name": "competencia",
@@ -158,14 +286,14 @@ window.CFOP_PARAM_CATALOG = [
       },
       {
         "name": "dias_uteis",
-        "label": "Dias úteis",
+        "label": "Dias úteis calculados (seg-sex)",
         "kind": "integer",
         "required": true,
         "key": false
       },
       {
         "name": "domingos_feriados",
-        "label": "Domingos e feriados",
+        "label": "Domingos e feriados calculados",
         "kind": "integer",
         "required": true,
         "key": false
@@ -176,16 +304,24 @@ window.CFOP_PARAM_CATALOG = [
         "kind": "integer",
         "required": true,
         "key": false
+      },
+      {
+        "name": "feriados_locais",
+        "label": "Feriados locais: AAAA-MM-DD separados por vírgula",
+        "kind": "longtext",
+        "required": false,
+        "key": false
       }
     ],
     "calculated": [
-      "Dias do mês: calculados pela competência. Encargos e rateios não são campos de resultado editáveis."
+      "Dias úteis: segunda a sexta, descontando a referência nacional e os feriados locais cadastrados. Domingos/feriados sem duplicação. Pontos facultativos não são incluídos automaticamente. Conferir o calendário adotado pela empresa."
     ]
   },
   {
     "slug": "estado",
     "section": "Despesas",
     "title": "Despesas por estado",
+    "table": "cfop_param_estado",
     "fields": [
       {
         "name": "uf",
@@ -222,6 +358,7 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "comissao_vendedor",
     "section": "Despesas",
     "title": "Comissão por vendedor",
+    "table": "cfop_param_comissao_vendedor",
     "fields": [
       {
         "name": "vendedor",
@@ -267,6 +404,7 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "comissao_cd",
     "section": "Despesas",
     "title": "Comissão dos CDs",
+    "table": "cfop_param_comissao_cd",
     "fields": [
       {
         "name": "unidade",
@@ -298,6 +436,7 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "contrato",
     "section": "Despesas",
     "title": "Contratos por cliente ou rede",
+    "table": "cfop_param_contrato",
     "fields": [
       {
         "name": "alvo_tipo",
@@ -364,6 +503,7 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "pallet_valor",
     "section": "Despesas",
     "title": "Valor do pallet",
+    "table": "cfop_param_pallet_valor",
     "fields": [
       {
         "name": "codigo",
@@ -386,6 +526,7 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "pallet_cliente",
     "section": "Despesas",
     "title": "Clientes que não devolvem pallet",
+    "table": "cfop_param_pallet_cliente",
     "fields": [
       {
         "name": "cliente",
@@ -408,6 +549,7 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "subproduto",
     "section": "Despesas",
     "title": "Classificação de subprodutos e óleos",
+    "table": "cfop_param_subproduto",
     "fields": [
       {
         "name": "produto",
@@ -437,6 +579,7 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "aliquota",
     "section": "Despesas",
     "title": "Alíquotas",
+    "table": "cfop_param_aliquota",
     "fields": [
       {
         "name": "tributo",
@@ -459,6 +602,7 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "logistica_reversa",
     "section": "Despesas",
     "title": "Logística reversa por unidade, produto e UF",
+    "table": "cfop_param_logistica_reversa",
     "fields": [
       {
         "name": "unidade",
@@ -502,6 +646,7 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "descarga",
     "section": "Despesas",
     "title": "Clientes que cobram descarga",
+    "table": "cfop_param_descarga",
     "fields": [
       {
         "name": "cliente",

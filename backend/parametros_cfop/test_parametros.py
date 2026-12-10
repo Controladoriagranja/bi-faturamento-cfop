@@ -85,7 +85,9 @@ class ParameterTests(unittest.TestCase):
         with self.assertRaises(ValueError):validate('aliquota',dict(tributo='T',percentual='101'))
         with self.assertRaises(ValueError):validate('produto_familia',dict(self.data,injetado='x'))
     def test_calendar(self):
-        with self.assertRaises(ValueError):validate('calendario_folha',dict(competencia='2027-02',dias_uteis='29',domingos_feriados='4',dias_periodo='28'))
+        clean=validate('calendario_folha',dict(competencia='2027-02',dias_uteis='29',domingos_feriados='99',dias_periodo='28'))
+        self.assertEqual(clean['dias_uteis'],20);self.assertEqual(clean['domingos_feriados'],4)
+        with self.assertRaises(ValueError):validate('calendario_folha',dict(competencia='2027-02',dias_periodo='29'))
     def test_create_writes_audit_with_actor(self):
         conn=Connection();row=save(conn,'produto_familia',self.payload(),36)
         self.assertEqual(row['produto'],'00127');self.assertEqual(row['criado_por'],36)
@@ -116,9 +118,9 @@ class ParameterTests(unittest.TestCase):
         self.assertEqual(serial(Decimal('0.1234567890')),'0.1234567890')
     def test_migration_only_new_objects(self):
         sql=ddl()
-        self.assertEqual(len(CATALOG),15)
-        self.assertEqual(sql.count('CREATE TABLE comercial.'),16)
-        self.assertEqual(sql.count('CREATE TRIGGER'),15)
+        self.assertEqual(len(CATALOG),16)
+        self.assertEqual(sql.count('CREATE TABLE comercial.'),17)
+        self.assertEqual(sql.count('CREATE TRIGGER'),16)
         self.assertNotIn('DROP ',sql);self.assertNotIn('ALTER TABLE',sql)
         self.assertIn('$query$SELECT EXISTS',sql)
 
