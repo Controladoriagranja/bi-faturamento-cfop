@@ -60,10 +60,27 @@
    }
   }catch(e){$('fretes-dialog-body').textContent=e.message;}
  }
- async function ignoreFor(r){if(busy||uncertain)return;if(drafts.size){message('Salve ou descarte os preenchimentos alterados antes de ignorar uma NF.',true);return;}const motivo=$('fretes-reason').value.trim();if(motivo.length<5){message('Informe o motivo para confirmar frete zero.',true);$('fretes-reason').focus();return;}if(!window.confirm(`Confirmar frete ZERO no FOB para a NF ${r.nf} / série ${r.serie}? A decisão ficará no histórico e poderá ser substituída preenchendo um frete/kg.`))return;
+ function ignoreFor(r){
+  if(busy||uncertain)return;
+  const dialog=$('fretes-dialog'),body=$('fretes-dialog-body');
+  $('fretes-dialog-title').textContent=`Ignorar NF ${r.nf} / série ${r.serie}`;
+  body.replaceChildren(el('p','Ao salvar, o frete desta NF será confirmado como zero no cálculo FOB. A decisão e o motivo ficarão no histórico.'));
+  if([...drafts.keys()].some(k=>k!==key(r))){body.append(el('p','Há preenchimentos alterados em outras notas. Salve ou descarte essas alterações antes de ignorar esta NF.'));dialog.showModal();return;}
+  if(drafts.has(key(r)))body.append(el('p','O preenchimento ainda não salvo desta nota será substituído pela confirmação de frete zero.'));
+  const label=el('label','Motivo da confirmação de frete zero'),reason=el('textarea');label.className='field';reason.id='fretes-ignore-reason';reason.rows=3;reason.maxLength=500;reason.minLength=5;reason.required=true;reason.value=$('fretes-reason').value;label.append(reason);
+  const error=el('p');error.setAttribute('role','alert');error.className='status error';
+  const save=el('button','Confirmar frete zero e salvar');save.type='button';save.className='primary-button';
+  const cancel=el('button','Cancelar');cancel.type='button';cancel.onclick=()=>dialog.close();
+  save.onclick=async()=>{const motivo=reason.value.trim();if(motivo.length<5){error.textContent='Informe um motivo com pelo menos cinco caracteres.';reason.focus();return;}save.disabled=cancel.disabled=$('fretes-close').disabled=true;reason.disabled=true;error.textContent='';
+   const ok=await saveIgnored(r,motivo);
+   $('fretes-close').disabled=false;if(ok)dialog.close();else{error.textContent=$('fretes-message').textContent;cancel.disabled=false;}
+  };
+  body.append(label,error,save,document.createTextNode(' '),cancel);dialog.showModal();reason.focus();
+ }
+ async function saveIgnored(r,motivo){
   busy=true;updateState();$('fretes-body').querySelectorAll('input,button').forEach(n=>n.disabled=true);message('Registrando frete zero…');
-  try{await apiPut(endpoint+'/ignorar',{empresa:r.empresa,unidade:r.unidade,serie:r.serie,nf:r.nf,ano_nf:r.ano_nf,versao:r.versao,versao_decisao:r.versao_decisao||0,assinatura_nf:r.assinatura_nf,motivo});FreightContext.notify(applied);busy=false;const refreshed=await load();message(refreshed?'NF ignorada com frete zero confirmado no FOB e histórico registrado.':'Decisão salva. Consulte novamente para atualizar a lista.',!refreshed);}
-  catch(e){busy=false;uncertain=!!e.uncertain;message(e.message,true);$('fretes-body').querySelectorAll('input,button').forEach(n=>n.disabled=true);updateState();}
+  try{await apiPut(endpoint+'/ignorar',{empresa:r.empresa,unidade:r.unidade,serie:r.serie,nf:r.nf,ano_nf:r.ano_nf,versao:r.versao,versao_decisao:r.versao_decisao||0,assinatura_nf:r.assinatura_nf,motivo});drafts.delete(key(r));FreightContext.notify(applied);busy=false;const refreshed=await load();message(refreshed?'NF ignorada com frete zero confirmado no FOB e histórico registrado.':'Decisão salva. Consulte novamente para atualizar a lista.',!refreshed);return true;}
+  catch(e){busy=false;uncertain=!!e.uncertain;message(e.message,true);$('fretes-body').querySelectorAll('input,button').forEach(n=>n.disabled=true);updateState();return false;}
  }
  $('fretes-save').onclick=async()=>{if(busy||uncertain||!drafts.size)return;const reason=$('fretes-reason').value.trim();if(reason.length<5){message('Informe o motivo do preenchimento ou ajuste.',true);$('fretes-reason').focus();return;}const selected=[...drafts.values()];if(selected.some(d=>d.error||!d.value))return;
   busy=true;updateState();for(const c of inputs.values())c.input.disabled=true;message('Salvando os fretes e o histórico…');
