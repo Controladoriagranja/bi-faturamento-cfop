@@ -119,6 +119,7 @@
     status(num(payload.total.qtde_nfs) === 0 ? "Nenhuma NF encontrada para os filtros selecionados." : "Relatório atualizado.", "success");
   }
   function clearReport() {
+    FreightContext.setApplied(null);
     freightNotice.set(null);
     filtrosExibidos = null;
     grupos = [];
@@ -141,6 +142,7 @@
       filtrosExibidos = structuredClone(parametros);
       state.save({applied:filtrosExibidos});
       render(result);
+      FreightContext.setApplied(filtrosExibidos);
       updatedAt=Date.now();
       mappingPending=false;
       freightNotice.set(filtrosExibidos);

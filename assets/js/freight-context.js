@@ -16,7 +16,9 @@
  function receive(value){if(value?.tipo!=='frete-salvo')return;const context=normalize(value.contexto);if(context)for(const callback of subscribers)callback(context);}
  function notify(value){const context=normalize(value);if(!context)return;const event={tipo:'frete-salvo',contexto:context,instante:Date.now(),nonce:Math.random().toString(36).slice(2)};try{channel?.postMessage(event);}catch(_){}try{localStorage.setItem(eventKey,JSON.stringify(event));}catch(_){}receive(event);}
  window.addEventListener('storage',e=>{if(e.key===eventKey){try{receive(JSON.parse(e.newValue));}catch(_){}}});
- const api={normalize,href,consume,notify,applied:null,subscribe(callback){subscribers.add(callback);return()=>subscribers.delete(callback);}};
- document.addEventListener('click',e=>{if(document.body.dataset.page!=='frete-pendente'||!api.applied)return;const link=e.target.closest('a[href]');if(!link)return;const url=new URL(link.href,location.href);if(url.origin===location.origin&&url.pathname===new URL('index.html',location.href).pathname)link.href=href('index.html',api.applied);},true);
+ function targetPage(){return document.body.dataset.page==='faturamento'?'frete-pendente.html':document.body.dataset.page==='frete-pendente'?'index.html':null;}
+ function updateLink(link){const file=targetPage();if(!file||!link)return;const url=new URL(link.href,location.href);if(url.origin===location.origin&&url.pathname===new URL(file,location.href).pathname)link.href=href(file,api.applied);}
+ const api={normalize,href,consume,notify,applied:null,setApplied(value){api.applied=normalize(value);document.querySelectorAll('a[href]').forEach(updateLink);},subscribe(callback){subscribers.add(callback);return()=>subscribers.delete(callback);}};
+ for(const type of ['click','auxclick'])document.addEventListener(type,e=>updateLink(e.target.closest('a[href]')),true);
  window.FreightContext=api;
 })();
