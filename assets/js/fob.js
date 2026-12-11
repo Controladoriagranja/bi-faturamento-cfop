@@ -46,26 +46,23 @@
   }
   function valueNote(group){
     const freight=freightCount(group),other=Object.entries(group.componentes||{}).filter(([key,c])=>key!=='frete'&&c.pendentes).map(([key])=>costs[key]);
-    return ['Valor provisório: desconta somente os custos já informados.',freight?`Preenchimento de frete: ${freight} itens na tela Fretes a preencher. Clique no valor para ver os itens desse recorte.`:'',freightReview(group)?`Frete a revisar: ${freightReview(group)} itens com origem inválida ou identificação inconsistente. Abra os itens para conferir o motivo.`:'',other.length?'Dados a conferir: '+other.join(', ')+'.':'',group.itens_sem_valor_disponivel?`${group.itens_sem_valor_disponivel} itens sem base de valor não estão incluídos.`:''].filter(Boolean).join(' ');
+    return [freight?`Preenchimento de frete: ${freight} itens na tela Fretes a preencher. Clique no valor para ver os itens desse recorte.`:'',freightReview(group)?`Frete a revisar: ${freightReview(group)} itens com origem inválida ou identificação inconsistente. Abra os itens para conferir o motivo.`:'',other.length?'Dados a conferir: '+other.join(', ')+'.':'',group.itens_sem_valor_disponivel?`${group.itens_sem_valor_disponivel} itens sem base de valor não estão incluídos.`:''].filter(Boolean).join(' ');
   }
   function valueButton(parent,group,key,kind,scope){
     const warning=group.pendentes>0,value=valueShown(group,key),freight=freightCount(group);
     const button=openButton(parent,fmt(value,kind),{...scope,...(warning&&freight&&!freightReview(group)?{preencher_frete:true}:{})});
-    if(warning){button.classList.add('fob-value-warning');button.title=valueNote(group);button.setAttribute('aria-label',fmt(value,kind)+'. '+button.title);const mark=node('span','!','fob-warning-mark');mark.setAttribute('aria-hidden','true');button.append(mark);}
+
     return button;
   }
   function renderCards(){
     const frag=document.createDocumentFragment();
     for(const channel of payload.canais){
       const card=node('article',undefined,'fob-card'),heading=node('div',undefined,'fob-card-title');
-      heading.append(node('h3',channel.canal),badge(freightCount(channel)?`${freightCount(channel)} fretes a preencher`:channel.pendentes?'Dados a conferir':channel.itens?'Calculado':'Sem movimento',channel.pendentes?'pending':''));
+      heading.append(node('h3',channel.canal));
       card.append(heading,node('strong',`${fmt(channel.peso)} kg`));
       const amount=node('p',undefined,'fob-card-amount');amount.append(document.createTextNode('FOB '));valueButton(amount,channel,'valor_fob','money',{canal:channel.canal});card.append(amount);
       if(payload.contexto.modo==='historico')card.append(node('p',`Preço praticado: ${fmt(channel.preco_praticado_kg,'unit')} R$/kg`));
-      else if(channel.pendentes)card.append(node('p','Valor provisório; passe o mouse no ! para conferir.'));
-      else card.append(node('p',`PM FOB: ${fmt(channel.pm_fob_kg,'unit')} R$/kg`));
-      if(channel.provisorios)card.append(badge(`${channel.provisorios} item provisório`,'provisional'));
-      if(freightReview(channel))card.append(badge(`${freightReview(channel)} fretes a revisar`,'pending'));
+      else card.append(node('p',`PM FOB: ${fmt(valueShown(channel,'pm_fob_kg'),'unit')} R$/kg`));
       if(referenceVisible()){
         card.append(node('p',`Excel: ${fmt(channel.peso_excel)} kg · ${fmt(channel.valor_fob_excel,'money')}`));
         card.append(node('p',`Diferença de peso: ${fmt(channel.diferenca_peso)} kg · FOB: ${channel.valor_fob===null?'aguarda pendências':fmt(channel.diferenca_fob,'money')}`));
@@ -83,7 +80,6 @@
       else openButton(td,fmt(key==='fretes_a_preencher'?freightCount(group):group[key],kind),key==='fretes_a_preencher'?{...scope,preencher_frete:true}:scope);
       if(referenceVisible()&&key==='valor_fob')secondary(td,'Excel '+fmt(group.valor_fob_excel,'money'));
       if(referenceVisible()&&key==='pm_fob_kg')secondary(td,'Excel '+fmt(group.pm_fob_excel,'unit'));
-      if(key==='valor_fob'&&group.provisorios)secondary(td,`${group.provisorios} provisório`);
       tr.append(td);
     }
   }
@@ -118,7 +114,7 @@
   }
   function differenceCell(group,scope){const td=node('td');const value=group.diferenca_pm_varejo_atacado;
     const button=openButton(td,exists(value)?fmt(value,'unit'):'Pendente',scope);
-    if(!exists(value)){button.append(node('span','!','fob-warning-mark'));button.title='A diferença depende de concluir o PM FOB de Varejo e Atacado. Abra os itens para conferir os componentes pendentes.';}
+    if(!exists(value))button.title='Abra os itens para conferir os componentes do cálculo.';
     else if(Number(value)<0)td.style.color='var(--primary)';return td;
   }
   function renderCosts(){
@@ -145,7 +141,7 @@
   function render(){
     channels.splice(0,channels.length,...new Set(['Varejo','Atacado','Subprodutos',...payload.canais.map(c=>c.canal)]));
     $('fob-reference').disabled=payload.contexto.referencia_disponivel===false;
-    document.querySelector('.fob-reference-tag').textContent=payload.contexto.modo==='parametros_atuais'?'Parâmetros atuais do Portal':provisionalParameters()?'PROVISÓRIO · réplica de outubro/2026':payload.contexto.modo==='planilhas_mestre'?'Planilhas-mestre · parâmetros com vigência':payload.contexto.modo==='historico'?'Histórico do banco · FOB aguarda despesas':'Referência de 01 a 04/10/2026';
+    document.querySelector('.fob-reference-tag').textContent=payload.contexto.modo==='parametros_atuais'?'Parâmetros atuais do Portal':provisionalParameters()?'Cadastros replicados de outubro/2026':payload.contexto.modo==='planilhas_mestre'?'Planilhas-mestre · parâmetros com vigência':payload.contexto.modo==='historico'?'Histórico do banco · FOB aguarda despesas':'Referência de 01 a 04/10/2026';
     renderCards();if(mode==='matrix')renderMatrix();else renderCosts();
     const total=payload.total,context=payload.contexto;
     $('fob-period').textContent=`${date(context.data_inicio)} a ${date(context.data_fim)}`;
@@ -153,7 +149,7 @@
     $('fob-count').textContent=['historico','planilhas_mestre','parametros_atuais'].includes(context.modo)?`${fmt(total.itens)} itens no período consultado`:`${fmt(total.itens)} itens · ${fmt(context.linhas_fora_perimetro)} fora do perímetro na base de referência`;
     $('fob-export').disabled=!payload.grupos.length;
     const stale=Object.entries(context.calendarios||{}).filter(([,c])=>c.conferir_dias_cobertos);
-    $('fob-calendar-warning').hidden=!stale.length;
+    $('fob-calendar-warning').hidden=true;
     $('fob-calendar-warning').replaceChildren();
     if(stale.length){$('fob-calendar-warning').append(document.createTextNode('Folha: confira os dias corridos cobertos no calendário mensal. '+stale.map(([month,c])=>`${month}: cadastro ${Number(c.dias_periodo)} dias; faturamento até o dia ${c.ultima_data_faturada}`).join(' · ')+'. '));const link=node('a','Conferir calendário nos Parâmetros');link.href='parametros-cfop.html?cadastro=calendario_folha';$('fob-calendar-warning').append(link);}
   }
@@ -163,13 +159,13 @@
     const start=params.data_inicio,end=params.data_fim;
     if(!start||!end||start>end){status('Informe um período válido.',true);return;}
     summaryController?.abort();summaryController=new AbortController();const own=++summarySeq;
-    state.saveDraft();filters.closeAll();
+    state.saveDraft();filters.closeAll();freightNotice.set(params);
     status('Consultando preços, despesas e pendências…');$('view-comparativo-fob').setAttribute('aria-busy','true');$('fob-export').disabled=true;
     try{
       const result=await apiGet(APP_CONFIG.fob.resumo,{...params,parametros:'atuais'},{signal:summaryController.signal});
       if(own!==summarySeq)return;
       if(!Array.isArray(result.grupos)||!Array.isArray(result.familias)||!result.total)throw new Error('Resposta do comparativo inválida.');
-      payload=result;applied=structuredClone(params);state.save({applied});render();FreightContext.setApplied(applied);freightNotice.set(applied);status('Comparativo atualizado. Valores com ! têm dados a preencher.'+(!state.matchesDraft(params)?' Há filtros alterados; consulte para aplicá-los.':''));
+      payload=result;applied=structuredClone(params);state.save({applied});render();FreightContext.setApplied(applied);freightNotice.set(applied);status('Comparativo atualizado.'+(!state.matchesDraft(params)?' Há filtros alterados; consulte para aplicá-los.':''));
       if(dialog.open){detail.base=structuredClone(applied);loadItems();}
     }catch(error){
       if(error.name==='AbortError'||own!==summarySeq)return;
@@ -234,7 +230,7 @@
     const source=node('div',undefined,'fob-audit-part');source.append(node('strong','Origem e comparação'),node('p',item.origem_registro||'Registro ausente na origem'),node('p',item.origem_excel||''),node('p',`Referência Excel: ${fmt(item.valor_fob_excel,'money')}`));
     source.append(node('p',item.produto_descricao||''),node('p',`CFOP: ${item.identificacao?.cfop||'—'} · Tipo de frete: ${item.dados_entrada?.frete??'—'}`));
     source.append(node('code',`${item.formula_preco_fob||'preco_praticado - soma(componentes/kg)'}\nPraticado/kg: ${item.preco_praticado_kg??'pendente'}\nFOB/kg: ${item.preco_fob_kg??'pendente'}\n${item.formula_valor_fob||'peso * preco_fob_kg'}\nPeso: ${item.peso??'ausente'} · Valor FOB: ${item.valor_fob??'pendente'}`));
-    if(item.provisorio)source.append(node('p','Origem provisória: NF ainda não conciliada.'));
+    if(item.provisorio)source.append(node('p','NF com origem de referência ainda não conciliada.'));
     if(item.pendencias?.length)source.append(node('p','Pendências: '+item.pendencias.join(', ')));
     if(item.avisos_frete?.length)source.append(node('p','Conferir frete: '+item.avisos_frete.join(', ')));
     const classification=item.origem_classificacao;
@@ -268,9 +264,9 @@
         let value=item[key]??item.identificacao?.[key],warning=false;
         if(!exists(value)&&['preco_fob_kg','valor_fob'].includes(key)){value=item[key==='valor_fob'?'valor_fob_disponivel':'preco_fob_disponivel_kg'];warning=exists(value);}
         const text=key==='data'?date(value):['produto','cliente','empresa_contexto','serie','unidade_documento','nota_numero','familia','canal'].includes(key)?String(value??'—'):value===null||value===undefined?(key==='frete_kg'&&detail.preencher_frete?'A preencher':'—'):fmt(value,key==='valor_fob'?'money':key.endsWith('_kg')?'unit':'number');
-        const td=node('td',text);if(warning){td.append(node('span','!','fob-warning-mark'));td.title='Valor provisório, sem os custos ainda não informados. Preencha o frete na tela Fretes a preencher.';}tr.append(td);
+        const td=node('td',text);if(warning){td.append(node('span','!','fob-warning-mark'));td.title='Há custos ainda não informados. Confira os itens e o aviso de fretes deste recorte.';}tr.append(td);
       }
-      const state=node('td');state.append(badge(detail.preencher_frete?'Preencher frete':item.valor_fob===null?'Dados a conferir':'Calculado',item.valor_fob===null?'pending':''));if(item.provisorio)state.append(badge('Provisório','provisional'));tr.append(state);
+      const state=node('td');state.append(badge(detail.preencher_frete?'Preencher frete':item.valor_fob===null?'Dados a conferir':'Calculado',item.valor_fob===null?'pending':''));tr.append(state);
       if(Object.keys(item.divergencias_entrada||{}).length)state.append(badge('Diferença de entrada','review'));
       const action=node('td'),button=node('button','Ver cálculo');button.type='button';button.setAttribute('aria-expanded','false');
       button.addEventListener('click',()=>{const expanded=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!expanded));button.textContent=expanded?'Ver cálculo':'Fechar cálculo';if(expanded)tr.nextElementSibling?.remove();else tr.after(auditRow(item,itemColumns.length+2));});action.append(button);tr.append(action);body.append(tr);

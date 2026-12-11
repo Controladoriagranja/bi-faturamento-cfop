@@ -132,7 +132,7 @@ class ComparativoFOBService:
                 periodo_disponivel=dict(data_inicio='2026-01-01',data_fim=date.today().isoformat()),
                 periodo_referencia=dict(data_inicio=catalog.period[0],data_fim=catalog.period[1]),
                 observacao='Histórico da view desde janeiro. Despesas validadas somente de 01 a 04/10/2026.')
-        allowed={'data_inicio','data_fim','unidade','familia','canal','pendentes','preencher_frete','busca','pagina','por_pagina','ordenar_por','ordem','parametros'}
+        allowed={'data_inicio','data_fim','unidade','familia','canal','pendentes','preencher_frete','busca','pagina','por_pagina','ordenar_por','ordem','parametros','visao'}
         if set(request.query_params)-allowed:raise HTTPException(422,'Filtro não configurado.')
         def single(name,default=''):
             values=request.query_params.getlist(name)
@@ -144,6 +144,7 @@ class ComparativoFOBService:
             raise HTTPException(422,'Consulte entre 01/01/2026 e a data atual.')
         choices={key:request.query_params.getlist(key) for key in ('unidade','familia','canal')}
         if any(len(vals)>100 or any(len(v)>150 for v in vals) for vals in choices.values()):raise HTTPException(422,'Limite de filtro excedido.')
+        if single('visao','canal') not in ('canal','vendedor_pai'):raise HTTPException(422,'Visão não configurada.')
         only_pending=single('pendentes','0');search=single('busca').strip().casefold()
         freight_fill=single('preencher_frete','0')
         if only_pending not in ('0','1') or freight_fill not in ('0','1') or len(search)>200:raise HTTPException(422,'Busca ou estado inválido.')

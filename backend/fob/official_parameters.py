@@ -66,7 +66,7 @@ class OfficialParameters(MasterCatalog):
                 item['familia']=item['familia_grupo']
                 item['canal_grupo']='Subprodutos' if folded(item['familia'])=='subprodutos' else 'Varejo' if code(item.get('unidade_documento'))=='102' else seller['canal'] if seller else 'Não classificado'
                 item['_classification']=dict(familia='comercial.cfop_param_produto_familia',canal='comercial.cfop_param_comissao_vendedor',
-                    produto_cadastrado=bool(family),vendedor_cadastrado=bool(seller))
+                    produto_cadastrado=bool(family),vendedor_cadastrado=bool(seller),vendedor_pai=seller.get('vendedor_pai') if seller else None)
             except ValueError as error:
                 item['familia_grupo']='Classificação ambígua';item['canal_grupo']='Não classificado';item['_classification']=dict(erro=str(error))
 

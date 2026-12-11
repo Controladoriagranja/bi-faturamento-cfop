@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/img/favicon-granja.png">
   <link rel="stylesheet" href="assets/css/app.css">
   <link rel="stylesheet" href="assets/css/navigation.css">
-  <link rel="stylesheet" href="assets/css/fob.css?v=20261210-parametros-final"><link rel="stylesheet" href="assets/css/freight-pending-notice.css?v=20261210">
+  <link rel="stylesheet" href="assets/css/fob.css?v=20261211-comparativo-compacto"><link rel="stylesheet" href="assets/css/freight-pending-notice.css?v=20261210">
   <script src="assets/portal-filters.js?v=0853bf2351e7"></script><script defer src="assets/js/theme.js"></script>
   <script defer src="assets/js/config.js"></script>
   <script defer src="assets/js/api.js?v=2080e803a814"></script>
@@ -16,7 +16,7 @@
   <script defer src="assets/js/filters.js?v=0f0426249627"></script>
   <script defer src="assets/js/report-state.js"></script>
   <script defer src="assets/js/navigation.js"></script>
-  <script defer src="assets/js/freight-context.js?v=20261210-fob-final"></script><script defer src="assets/js/freight-pending-notice.js?v=20261210"></script><script defer src="assets/js/parameter-updates.js?v=20261210"></script><script defer src="assets/js/fob.js?v=20261210-parametros-final"></script>
+  <script defer src="assets/js/freight-context.js?v=20261210-fob-final"></script><script defer src="assets/js/freight-pending-notice.js?v=20261210"></script><script defer src="assets/js/parameter-updates.js?v=20261210"></script><script defer src="assets/js/fob.js?v=20261211-comparativo-compacto"></script>
 <link rel="stylesheet" href="assets/portal-filters.css?v=d217e8f417df"></head>
 <body data-page="comparativo-fob">
 <main class="workspace">
@@ -33,17 +33,11 @@
         <div class="field"><label id="fob-channel-label">Canais de venda</label><div id="fob-filter-canal" class="checkbox-multiselect" aria-labelledby="fob-channel-label"></div></div>
         <button class="primary-button" type="submit">Consultar comparativo <span aria-hidden="true">→</span></button>
       </div>
-      <p class="fob-filter-note">Faturamento tratado do PostgreSQL e registros atuais de Parâmetros CFOP. Valores com ! indicam dados a conferir ou completar.</p>
+      <p class="fob-filter-note">Faturamento tratado do PostgreSQL e registros atuais de Parâmetros CFOP. O aviso acima informa os fretes a preencher no período.</p>
     </form>
     <p id="fob-status" class="status" role="status" aria-live="polite">Abra o comparativo para consultar os dados.</p>
     <a id="fob-freight-notice" class="freight-pending-notice" href="frete-pendente.html" aria-live="polite" hidden></a>
-    <details class="fob-checks filter-card"><summary>Como conferir os avisos e o frete</summary>
-      <p>O aviso de fretes considera as NFs do período e unidades selecionados, incluindo todos os produtos e canais. Clique nele para preencher R$/kg ou confirmar frete zero com motivo e histórico.</p>
-      <p>Nos valores com !, abra os itens e clique em Ver cálculo: cada componente informa origem, fórmula e o cadastro a conferir. Frete negativo, identificação ambígua ou NF alterada não são tratados como zero.</p>
-      <p>Despesas, gestores, folha, famílias e canais usam os registros atuais de Parâmetros CFOP. A referência Excel serve apenas para comparação. Editar parâmetros atuais pode alterar também a consulta de meses anteriores.</p>
-      <p>Januária: tipo 1 usa custo mensal; tipos maiores que 1 usam frete zero. Calendário: segunda a sexta e referência nacional de feriados; conferir os feriados locais nos Parâmetros.</p>
-    </details>
-    <p id="fob-calendar-warning" class="status" hidden></p>
+<p id="fob-calendar-warning" class="status" hidden></p>
     <div id="fob-cards" class="fob-cards" aria-label="Totalizadores por canal"></div>
     <section class="report-card fob-report" aria-labelledby="fob-table-title">
       <header class="report-header"><h2 id="fob-table-title">Família × Canal Venda<span>Peso, preço médio FOB e resultado por canal</span></h2><div class="period"><span>PERÍODO CONSULTADO</span><strong id="fob-period">—</strong></div></header>
@@ -52,13 +46,13 @@
         <label><input type="checkbox" id="fob-reference"> Mostrar referência Excel</label>
         <button id="fob-export" type="button" disabled>Exportar resumo CSV</button>
       </div>
-      <p class="fob-table-help">Passe o mouse no ! para conferir o aviso. Clique no valor com aviso de frete para ver somente os itens a preencher na tela Fretes a preencher. Família e canal abrem o detalhamento completo.</p>
+      <p class="fob-table-help">Clique na família ou no canal para investigar os itens e a formação do FOB.</p>
       <div class="fob-table-scroll" tabindex="0" aria-label="Comparativo FOB; role horizontalmente para ver todos os canais">
         <table id="fob-table"><thead></thead><tbody><tr><td class="empty">Aguardando consulta do comparativo.</td></tr></tbody><tfoot></tfoot></table>
       </div>
       <footer class="report-footer"><span id="fob-source">Dados pela API autenticada da Granja Brasília.</span><span id="fob-count">—</span></footer>
     </section>
-    <details class="fob-method filter-card"><summary>Como os valores são calculados</summary><p>FOB/kg = preço praticado menos frete e os componentes aplicáveis à unidade. Valor FOB = peso × FOB/kg. PM FOB = soma do valor FOB ÷ soma do peso. Diferença Varejo × Atacado = PM FOB Varejo menos PM FOB Atacado.</p><p>Contratos: cliente antes de rede, sobre valor total faturado e dividido pelo peso. Pallet: valor cadastrado / 1.000 nos clientes que não devolvem. Descarga: valor por kg do cadastro. Logística reversa: unidade, produto e UF. Folha: salário, prêmio, comissão, DSR, encargos e rateios de gestores sobre a base mensal completa.</p><p>Frete válido da origem é preservado. Tipo 1 sem valor exige preenchimento ou confirmação de zero no Portal. Outros dados ausentes permanecem identificados; valores parciais não são apresentados como fechamento concluído.</p></details>
+    <details class="fob-method filter-card"><summary>Como os valores são calculados</summary><p>FOB/kg = preço praticado menos frete e os componentes aplicáveis à unidade. Valor FOB = peso × FOB/kg. PM FOB = soma do valor FOB ÷ soma do peso. Diferença Varejo × Atacado: se algum PM for negativo, soma os dois PMs; nos demais casos, PM FOB Varejo menos PM FOB Atacado, conforme a planilha.</p><p>Contratos: cliente antes de rede, sobre valor total faturado e dividido pelo peso. Pallet: valor cadastrado / 1.000 nos clientes que não devolvem. Descarga: valor por kg do cadastro. Logística reversa: unidade, produto e UF. Folha: salário, prêmio, comissão, DSR, encargos e rateios de gestores sobre a base mensal completa.</p><p>Frete válido da origem é preservado. Tipo 1 sem valor exige preenchimento ou confirmação de zero no Portal. Outros dados ausentes permanecem identificados; valores parciais não são apresentados como fechamento concluído.</p></details>
   </section>
 </main>
 </body></html>

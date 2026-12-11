@@ -22,6 +22,12 @@ from .config import CHANNELS,COSTS
 def enabled():return os.environ.get('FOB_MASTER_ENABLED','0')=='1'
 
 
+def difference_pm(varejo,atacado):
+    """FaturamentoANeRA!AR: soma quando um PM é negativo; subtrai nos demais."""
+    if varejo is None or atacado is None:return None
+    return varejo+atacado if varejo<0 or atacado<0 else varejo-atacado
+
+
 def _january_reconciliation_exclusion(item):
     """Duas NFs ausentes da referência; exclusão autorizada em 17/11/2026.
 
@@ -77,7 +83,10 @@ def _load_month(conn,base_start,base_end,reference,parameters=False):
         row=calculate_master_item(item,catalog)
         row['identificacao'].update(empresa_contexto=item.get('empresa_contexto'),ano_nf=day(item['data']).year)
         row['chave_item']=item_identity(item)
-        if parameters:row['origem_classificacao']=item.get('_classification')
+        if parameters:
+            row['origem_classificacao']=item.get('_classification')
+            unit=code(item.get('unidade_documento'))
+            row['vendedor_pai']='CD Rib. Neves' if unit=='180' else 'Januária' if unit=='102' else (item.get('_classification',{}).get('vendedor_pai') or 'Não classificado')
         row.update(familia=item.get('familia_grupo') or item.get('familia') or 'Sem família',
             canal=item.get('canal_grupo','Não classificado'),produto_descricao=item.get('produto_descricao'),
             provisorio=bool(item.get('_provisional')),divergente=False)
@@ -122,7 +131,7 @@ def execute_master(service,operation,start,end,choices,search,single,reference,*
             note_status='sem_inclusao_de_itens_da_referencia'
             status=bundle['status']
         response_key=(operation,str(start),str(end),tuple((k,tuple(choices[k])) for k in ('unidade','familia','canal')),
-            search,single('pendentes','0'),single('preencher_frete','0'))
+            search,single('pendentes','0'),single('preencher_frete','0'),single('visao','canal'))
         if operation!='resumo':
             response_key+=tuple(single(k,default) for k,default in
                 (('pagina','1'),('por_pagina','50'),('ordenar_por','nota_numero'),('ordem','asc')))
@@ -174,17 +183,22 @@ def execute_master(service,operation,start,end,choices,search,single,reference,*
             return group['pm_fob_kg']
         if parameters:
             a=pm(aggregate([r for r in calculated if r['canal']=='Varejo']));b=pm(aggregate([r for r in calculated if r['canal']=='Atacado']))
-            result['total']['diferenca_pm_varejo_atacado']=a-b if a is not None and b is not None else None
+            result['total']['diferenca_pm_varejo_atacado']=difference_pm(a,b)
+        if single('visao','canal')=='vendedor_pai' and not parameters:raise ValueError('Esta matriz exige os parâmetros atuais.')
         if operation=='resumo':
             result.update(grupos=[dict(familia=f,canal=c,**aggregate(rows)) for (f,c),rows in sorted(groups.items())],
                 familias=[dict(familia=f,**aggregate([r for r in calculated if r['familia']==f])) for f in sorted({r['familia'] for r in calculated})],
                 canais=[dict(canal=c,**aggregate([r for r in calculated if r['canal']==c])) for c in
                     [*CHANNELS,*sorted({r['canal'] for r in calculated}-set(CHANNELS))]])
+            if parameters and single('visao','canal')=='vendedor_pai':
+                matrix=defaultdict(list)
+                for row in calculated:matrix[row['familia'],row['vendedor_pai']].append(row)
+                result['matriz_vendedor_pai']=[dict(familia=f,vendedor_pai=v,**aggregate(rows)) for (f,v),rows in sorted(matrix.items())]
             if parameters:
                 for group in result['familias']:
                     candidates=[g for g in result['grupos'] if g['familia']==group['familia']]
                     a=pm(next((g for g in candidates if g['canal']=='Varejo'),None));b=pm(next((g for g in candidates if g['canal']=='Atacado'),None))
-                    group['diferenca_pm_varejo_atacado']=a-b if a is not None and b is not None else None
+                    group['diferenca_pm_varejo_atacado']=difference_pm(a,b)
         else:
             page,size=int(single('pagina','1')),int(single('por_pagina','50'))
             sort=single('ordenar_por','nota_numero');direction=single('ordem','asc')
