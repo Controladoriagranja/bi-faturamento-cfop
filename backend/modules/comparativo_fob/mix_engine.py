@@ -1,5 +1,6 @@
 """Comparativo Mix: método versionado, preços do motor FOB e parâmetros do banco."""
 from collections import defaultdict
+from copy import deepcopy
 from decimal import Decimal,DecimalException,localcontext
 from functools import lru_cache
 import json
@@ -49,6 +50,13 @@ def resolution(reason):
 class Reader:
     def __init__(self,spec,parameters,rows,closure=None,overrides=None,bindings=None):
         self.spec=spec;self.params=parameters or {};self.rows=rows;self.closure=closure or {};self.overrides=overrides or {}
+        flour=self.params.get('cpv_components',{}).get('CPV-Farinha')
+        if flour and 'CPV-Farinha' not in self.spec['sheets']:
+            self.spec=deepcopy(spec);cells={}
+            for rn,(product,values) in enumerate(sorted(flour.items()),3):
+                cells['B'+str(rn)]={'text':product}
+                for col in values:cells[col+str(rn)]={'input':True}
+            self.spec['sheets']['CPV-Farinha']={'max_row':max(6,len(flour)+2),'cells':cells}
         self.bindings=bindings or {};self.cache={};self.active=set();self.trace={};self.evaluator=Evaluator(self)
         self.products=defaultdict(list)
         for row in rows:self.products[code(row['identificacao']['produto'])].append(row)
@@ -73,6 +81,13 @@ class Reader:
             raise MissingInput('Fonte '+sheet+' ainda não homologada no PostgreSQL. Conferir origem/competência; não copiar preço final para liberar o resultado.')
         info=self.spec['sheets'][sheet];cell=info['cells'].get(ref)
         col,rn=address(ref)
+        if sheet in ('CPV-Frango','CPV-Farinha') and col!=2 and rn>=3 and cell is not None and 'formula' not in cell:
+            product=code(self.cell(sheet,'B'+str(rn)))
+            parameter=self.params.get('cpv_components',{}).get(sheet,{}).get(product,{}).get(letters(col))
+            if parameter is not None:return Decimal(parameter)
+        if sheet=='RendimentosXFormulacoes' and cell is not None and 'formula' not in cell:
+            parameter=self.params.get('cells',{}).get(sheet,{}).get(ref)
+            if parameter is not None:return Decimal(str(parameter))
         if sheet==PRICE and letters(col) in ('D','E') and rn>=4:
             product=self.cell(sheet,'B'+str(rn));items=self.products.get(code(product),[])
             if letters(col)=='D':return sum((r['peso'] for r in items),Decimal(0))

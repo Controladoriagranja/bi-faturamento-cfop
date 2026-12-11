@@ -214,6 +214,8 @@ def execute(service, request):
             observacao_resultado='Custos da própria competência; rateio pela base integral do mês. % Resultado regional usa valor_produto de toda a regional, conforme K136.',
             pendencias=['Impostos: alíquotas e abrangência aguardam responsáveis', 'Regra da coluna contrato para RN e Januária'],
             catalogo_origem=catalogue()['origem'],catalogo_sha256=catalogue()['sha256'])
+        from .parameter_notices import classification_notices
+        result['avisos_parametros']=classification_notices(rows)
         return public(result)
     except ValueError as error: raise HTTPException(422, str(error)) from None
     except HTTPException: raise

@@ -58,6 +58,28 @@ class OfficialParameters(MasterCatalog):
         return Rate(value,origin,formula,'parametro_atual' if value is not None else 'pendente_cadastro',
                     dict(registro=str(row['id']) if row else None,versao=row.get('versao') if row else None,**(extra or {})))
 
+    def absent_costs_as_zero(self,item,components):
+        """Regra operacional: custo sem cadastro vale zero, com origem auditável.
+
+        Ausência não confirma preenchimento de frete nem corrige identificação.
+        Cadastros existentes voltam a ser usados normalmente na próxima leitura.
+        """
+        for kind,rate in list(components.items()):
+            inputs=rate.inputs or {}
+            missing=rate.value is None and rate.status=='pendente_cadastro' and inputs.get('registro') is None
+            if kind=='frete' and rate.value is None:
+                missing=rate.status in ('pendente_manual','pendente_custo_mensal') or (
+                    rate.status=='pendente_frete_origem' and inputs.get('frete_kg_original') is None)
+            if kind=='comissao' and (code(item.get('vendedor')),str(item['data'])[:7]) in self.missing_payroll:
+                missing=False  # Folha existente com configuração inválida não é cadastro ausente.
+            if not missing:continue
+            components[kind]=Rate(Decimal(0),rate.origin,
+                rate.formula+'; custo sem cadastro = 0 por definição operacional',
+                'zero_cadastro_ausente',dict(inputs,cadastro_ausente=True,valor_ausente_assumido_zero=True,
+                    regra='CUSTO_SEM_CADASTRO_ZERO',status_original=rate.status,
+                    chave_consultada={k:item.get(k) for k in ('unidade_documento','produto','uf','vendedor','cliente')}))
+        return components
+
     def classify(self,items):
         for item in items:
             try:

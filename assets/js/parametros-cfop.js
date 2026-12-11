@@ -31,7 +31,9 @@
     $('param-title').replaceChildren(document.createTextNode(spec.title),el('span','Consulta e edição dos registros oficiais'));
     const integrated=['produto_familia','comissao_vendedor','folha_vendedor','folha_gestor','calendario_folha','comissao_cd','contrato','pallet_valor','pallet_cliente','logistica_reversa','descarga'];
     const usage=spec.slug==='comissao_vendedor'?'Vendedor pai controla o agrupamento do Faturamento por Vendedor Pai. Canal e comissão também alimentam o novo Comparativo PM FOB conforme as fórmulas da folha.':integrated.includes(spec.slug)?'Este cadastro alimenta o Comparativo PM FOB com parâmetros atuais. Salvar pode alterar também os períodos anteriores consultados.':'Este cadastro ainda não está integrado aos cálculos dos relatórios atuais.';
-    $('param-note').textContent=[usage,...spec.calculated].join(' ');
+    const financial=['cpv_produto','despesa_fechamento'].includes(spec.slug), mixInputs=['rendimento','formulacao','mix_cenario'].includes(spec.slug);
+    const explanation=financial?'Este cadastro alimenta o resultado projetado desde dezembro/2026. A compet?ncia registra a origem dos valores. O hist?rico at? novembro permanece preservado.':mixInputs?'Este cadastro alimenta as entradas do Comparativo Mix desde dezembro/2026. Somas e percentuais derivados s?o calculados pelo motor.':usage;
+    $('param-note').textContent=[explanation,...spec.calculated].join(' ');
     $('param-new').disabled=!editable;
   }
   function render() {

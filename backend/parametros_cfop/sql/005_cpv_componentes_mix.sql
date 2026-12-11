@@ -1,0 +1,13 @@
+BEGIN;
+SET LOCAL lock_timeout='3s';
+ALTER TABLE comercial.cfop_param_cpv_produto ADD COLUMN IF NOT EXISTS tipo_origem text;
+ALTER TABLE comercial.cfop_param_cpv_produto ADD COLUMN IF NOT EXISTS producao_kg numeric(38,20);
+ALTER TABLE comercial.cfop_param_cpv_produto ADD COLUMN IF NOT EXISTS materia_prima_total numeric(38,20) CHECK (materia_prima_total>=0);
+ALTER TABLE comercial.cfop_param_cpv_produto ADD COLUMN IF NOT EXISTS embalagem_total numeric(38,20) CHECK (embalagem_total>=0);
+ALTER TABLE comercial.cfop_param_cpv_produto ADD COLUMN IF NOT EXISTS embalagem_kg numeric(38,20) CHECK (embalagem_kg>=0);
+ALTER TABLE comercial.cfop_param_cpv_produto ADD COLUMN IF NOT EXISTS transformacao_total numeric(38,20) CHECK (transformacao_total>=0);
+ALTER TABLE comercial.cfop_param_cpv_produto ADD COLUMN IF NOT EXISTS estoque_matriz_kg numeric(38,20);
+ALTER TABLE comercial.cfop_param_cpv_produto ADD COLUMN IF NOT EXISTS logistica_mp_total numeric(38,20) CHECK (logistica_mp_total>=0);
+ALTER TABLE comercial.cfop_param_cpv_produto ADD COLUMN IF NOT EXISTS manutencao_total numeric(38,20) CHECK (manutencao_total>=0);
+ALTER TABLE comercial.cfop_param_cpv_produto ADD COLUMN IF NOT EXISTS depreciacao_total numeric(38,20) CHECK (depreciacao_total>=0);
+COMMIT;

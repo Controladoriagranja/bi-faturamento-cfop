@@ -11,7 +11,7 @@
   function save(){store.save({draft:values()});}
   const saved={...defaults,...store.get('draft',{})};
   for(const [key,id] of Object.entries(ids))if(key!=='comparacao')$(id).value=typeof saved[key]==='string'?saved[key]:defaults[key];
-  function status(message,error=false){$('mix-status').textContent=message;$('mix-status').classList.toggle('error',error);}
+  function status(message,error=false){$('mix-status').textContent=message;$('mix-status').classList.toggle('error',error);if(error)window.ReportParameterNotice?.show(null,'mix-status');}
   function shown(){return (data?.linhas||[]).filter(row=>!$('mix-comparison').value||row.id===$('mix-comparison').value);}
   function label(item){return item.status==='calculado'&&item.valor!=null?percent.format(Number(item.valor)):({pendente:'Pendente',conferir_calculo:'Conferir cálculo',sem_venda:'Sem venda',sem_preco:'Sem preço'}[item.status]||'Pendente');}
   function render(){
@@ -36,7 +36,7 @@
     try{
       const result=await apiGet(APP_CONFIG.comparativoMix,params,{signal:controller.signal});
       if(!Array.isArray(result.linhas)||!result.status||!result.origem)throw new Error('A API não retornou o contrato do Comparativo Mix. Confira o pacote instalado no Anderson.');
-      data=result;const selection=restoreComparison?saved.comparacao:$('mix-comparison').value;restoreComparison=false;
+      ReportParameterNotice.show(result,'mix-status');data=result;const selection=restoreComparison?saved.comparacao:$('mix-comparison').value;restoreComparison=false;
       $('mix-comparison').innerHTML='<option value="">Todas as comparações</option>'+data.linhas.map(row=>`<option value="${escape(row.id)}">${escape(row.familia_a+' × '+row.familia_b)}</option>`).join('');
       $('mix-comparison').value=data.linhas.some(row=>row.id===selection)?selection:'';
       $('mix-period').textContent=`${result.periodo.inicio.split('-').reverse().join('/')} a ${result.periodo.fim.split('-').reverse().join('/')}`;

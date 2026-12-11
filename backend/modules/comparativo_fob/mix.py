@@ -12,17 +12,18 @@ from .projected_result import read_months
 
 
 def response(rows,closure,start,end,units,overrides=None,cache=None):
+    from .parameter_notices import classification_notices
     parameters=(closure or {}).get('conteudo',{}).get('mix')
     lines=calculate(method(),parameters,rows,(closure or {}).get('conteudo'),overrides)
     count=sum(line[side]['status'] in ('pendente','conferir_calculo') for line in lines for side in ('a','b'))
-    return public(dict(versao='mix-v1',periodo=dict(inicio=start,fim=end),linhas=lines,
+    return public(dict(versao='mix-v1',periodo=dict(inicio=start,fim=end),linhas=lines,avisos_parametros=classification_notices(rows),
         status=dict(parametros_importados=bool(parameters),resultados_pendentes=count,
             competencia=str(start)[:7],cache=cache,
             aviso='Parâmetros industriais do Mix ainda não homologados/importados para o mês.' if not parameters else None),
         simulacao=dict(aves=(overrides or {}).get('C4') or (parameters or {}).get('cells',{}).get('AnaliseMix',{}).get('C4'),
             peso_medio=(overrides or {}).get('C5') or (parameters or {}).get('cells',{}).get('AnaliseMix',{}).get('C5')),
         origem=dict(modo='parametros_atuais' if start>=date(2026,12,1) else 'historico_cadastrado',cadastros='comercial.cfop_param_*' if start>=date(2026,12,1) else 'comercial.fob_cadastro',precos='PostgreSQL: motor FOB operacional; sem preços finais do Excel.',
-            parametros='comercial.fob_fechamento_mensal.conteudo.mix' if parameters else 'Cadastro mensal Mix ausente; a prévia não é utilizada pelo Portal.',
+            parametros=('comercial.cfop_param_rendimento + cfop_param_formulacao + cfop_param_mix_cenario' if (closure or {}).get('modo')=='parametros_atuais' else 'comercial.fob_fechamento_mensal.conteudo.mix') if parameters else 'Cadastro mensal Mix ausente; a prévia não é utilizada pelo Portal.',
             unidades=units,fechamento_versao=(closure or {}).get('versao'),
             metodo=method()['referencia_metodo']),
         nota='Geração de caixa é a variação percentual entre alternativas do método Excel, não um valor em reais. Zero pode indicar a melhor alternativa.'))

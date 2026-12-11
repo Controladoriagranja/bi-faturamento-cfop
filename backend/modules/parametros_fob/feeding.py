@@ -228,6 +228,8 @@ def execute_master(service,operation,start,end,choices,search,single,reference,*
             for group in [result['total'],*result.get('grupos',[]),*result.get('familias',[]),*result.get('canais',[])]:
                 for key in ('peso_excel','valor_fob_excel','pm_fob_excel','diferenca_peso','diferenca_fob'):group[key]=None
         if parameters:
+            from .parameter_notices import classification_notices
+            result['avisos_parametros']=classification_notices(calculated)
             result['contexto'].update(modo='parametros_atuais' if start>=date(2026,12,1) else 'historico_cadastrado' if end<date(2026,12,1) else 'historico_e_parametros_atuais',origem='PostgreSQL / histórico até novembro de 2026; Parâmetros CFOP desde dezembro de 2026',
                 calendarios=bundle['calendarios'],
                 observacao='Despesas, folha, gestores, familias e canais dos parametros atuais. Frete da origem valido ou preenchimento do Portal; Ignorar confirma zero. Januaria preserva custo mensal. Calendario seg-sex com referencia nacional; conferir feriados locais.')

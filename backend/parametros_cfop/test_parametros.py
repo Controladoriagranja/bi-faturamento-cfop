@@ -118,9 +118,9 @@ class ParameterTests(unittest.TestCase):
         self.assertEqual(serial(Decimal('0.1234567890')),'0.1234567890')
     def test_migration_only_new_objects(self):
         sql=ddl()
-        self.assertEqual(len(CATALOG),16)
-        self.assertEqual(sql.count('CREATE TABLE comercial.'),17)
-        self.assertEqual(sql.count('CREATE TRIGGER'),16)
+        self.assertEqual(len(CATALOG),21)
+        self.assertEqual(sql.count('CREATE TABLE comercial.'),22)
+        self.assertEqual(sql.count('CREATE TRIGGER'),21)
         self.assertNotIn('DROP ',sql);self.assertNotIn('ALTER TABLE',sql)
         self.assertIn('$query$SELECT EXISTS',sql)
 

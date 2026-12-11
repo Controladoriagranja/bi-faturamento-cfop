@@ -19,7 +19,7 @@
   }
   function params(){return {data_inicio:$('seller-start').value,data_fim:$('seller-end').value,unidade:$('seller-unit').value,regional:$('seller-region').value,produto:$('seller-product').value};}
   function persist(){state.save({draft:params(),sortKey,direction,sorted});}
-  function status(text,error=false){$('seller-status').textContent=text;$('seller-status').classList.toggle('error',error);}
+  function status(text,error=false){$('seller-status').textContent=text;$('seller-status').classList.toggle('error',error);if(error)window.ReportParameterNotice?.show(null,'seller-status');}
   const freightNotice=new FreightPendingNotice($('seller-freight-notice'));
   const freightPath='\\\\192.168.1.139\\Controladoria\\BI_Granja\\Planilhas_BI\\Faturamento-CFOP\\Fretes.xlsx';
   $('seller-freight-path').textContent=freightPath;
@@ -42,7 +42,7 @@
       percentual_diferenca:['Aguardando diferença FOB','A conta depende da diferença FOB e do PM global dos produtos, ainda incompletos.','Resolver as pendências dos produtos na base global, inclusive em outras regionais; depois recalcular a consulta.'],
       percentual_peso:['Aguardando base de peso','O peso total usado no denominador está indisponível ou não é positivo.','Conferir os pesos do faturamento e o período selecionado com o responsável pela origem.'],
       percentual_resultado:data.resultado==null?['Aguardando resultado','Resultado projetado ÷ valor dos produtos. O resultado ainda não foi concluído.','Concluir a base mensal do FOB e seu rateio; se houver CPV ausente, cadastrar o custo da competência e importar pelo robô.']:['Verificar base do percentual','O resultado existe, mas a base de valor dos produtos está ausente ou não é positiva.','Conferir valor_produto do faturamento da regional e as notas do recorte com o responsável pela origem.'],
-      fob:['Aguardando custos do FOB','Há itens cujos componentes não puderam ser validados. O total não considera ausência como zero.','Abra os itens pendentes. Confira o motivo, o arquivo, a aba e a linha indicados antes de corrigir e importar pelo robô.'],
+      fob:['Aguardando validação do FOB','Há itens que exigem revisão de identificação ou da base de cálculo. No motor de parâmetros atuais, custos ausentes são considerados zero e ficam registrados na auditoria.','Abra os itens pendentes e confira o motivo indicado. Fretes assumidos como zero no cálculo continuam disponíveis para preenchimento; cadastros ambíguos ou dados inválidos precisam de revisão.'],
       frete_kg:['Aguardando frete','Frete ausente ou cadastro em revisão de identificação; um valor já informado também pode estar bloqueado.','Conferir Fretes.xlsx, abas Pendências e Preenchimentos. Em revisão de identificação, preservar o valor confirmado e pedir ao responsável a conciliação do vínculo.'],
       diferenca:['Aguardando PM global','A diferença é calculada por produto contra o PM global. Pendências em outra regional também podem impedir esta conta.','Consultar os produtos da regional e resolver os itens pendentes da base global. Não substituir a comparação por uma média simples.'],
       pm_fob:['Aguardando FOB do produto','O PM é FOB ÷ peso; o FOB do grupo ainda está incompleto.','Validar os custos dos itens do produto e consultar novamente.'],
@@ -99,7 +99,7 @@
     const p=override||params();freightNotice.set({...p,unidade:p.unidade?[p.unidade]:[]});persist();status('Calculando a análise com o motor FOB operacional…');form.setAttribute('aria-busy','true');
     try{const data=await apiGet(endpoint,p,{signal:controller.signal});if(own!==sequence)return;
       if(!Array.isArray(data.linhas)||!Array.isArray(data.produtos)||!Array.isArray(data.consolidacoes))throw new Error('Resposta incompleta da análise regional.');
-      payload=data;applied={...p};$('seller-pending-items').hidden=!data.total_pendencias_itens;$('seller-pending-items').textContent='Ver '+data.total_pendencias_itens+' itens pendentes';state.save({applied});fillSelect('seller-region',data.filtros.regionais);fillSelect('seller-product',data.filtros.produtos.map(r=>({...r,label:r.codigo+' — '+r.descricao})),'label','codigo');
+      ReportParameterNotice.show(data,'seller-status');payload=data;applied={...p};$('seller-pending-items').hidden=!data.total_pendencias_itens;$('seller-pending-items').textContent='Ver '+data.total_pendencias_itens+' itens pendentes';state.save({applied});fillSelect('seller-region',data.filtros.regionais);fillSelect('seller-product',data.filtros.produtos.map(r=>({...r,label:r.codigo+' — '+r.descricao})),'label','codigo');
       for(const [id,key] of [['seller-unit','unidade'],['seller-region','regional'],['seller-product','produto']])$(id).value=p[key]||'';
       render();$('seller-period').textContent=p.data_inicio.split('-').reverse().join('/')+' a '+p.data_fim.split('-').reverse().join('/');
       const v=data.validacao;$('seller-validation').textContent='Soma das diferenças antes do filtro regional: '+value(v.diferenca_global,'money');if(v.diferenca_global==null)addWarning($('seller-validation'),pendingInfo({},'diferenca'));

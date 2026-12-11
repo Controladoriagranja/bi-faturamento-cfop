@@ -60,7 +60,8 @@ def requires_freight_fill(row):
     identity=row.get('identificacao') or {}
     freight=(row.get('componentes') or {}).get('frete') or {}
     return code(identity.get('unidade_documento'))!='102' and code(source.get('frete'))=='1' and \
-        decimal(source.get('frete_kg')) in (None,ZERO) and freight.get('value') is None
+        decimal(source.get('frete_kg')) in (None,ZERO) and (freight.get('value') is None or
+            (freight.get('inputs') or {}).get('valor_ausente_assumido_zero') is True)
 
 
 def combine(price, weight, components):
@@ -111,11 +112,15 @@ def calculate_item(item, catalog: Catalog, manual_freight: ManualFreight | None 
             else:
                 freight = catalog.freight(item, reference)
             components = {'frete':freight, **components}
+            absent_policy=getattr(catalog,'absent_costs_as_zero',None)
+            if absent_policy is not None:components=absent_policy(item,components)
             price_fob, value_fob = combine(price, weight, components)
             available_price=price-sum((rate.value for rate in components.values() if rate.value is not None),ZERO)
             out.update(status='calculado' if value_fob is not None else 'pendente', peso=weight,
                        preco_praticado_kg=price, frete_kg_origem=raw_freight,
                        componentes={key:asdict(rate) for key,rate in components.items()},
+                       ausencias_assumidas_zero=[key for key,rate in components.items()
+                           if (rate.inputs or {}).get('valor_ausente_assumido_zero')],
                        preco_fob_kg=price_fob, valor_fob=value_fob,
                        preco_fob_disponivel_kg=available_price,valor_fob_disponivel=weight*available_price,
                        formula_preco_fob='preco_praticado - soma(componentes/kg)', formula_valor_fob='peso * preco_fob_kg',

@@ -2,8 +2,11 @@
 from decimal import Decimal, InvalidOperation
 from datetime import date
 
-def field(name,label,kind='text',required=True,key=False):
-    return dict(name=name,label=label,kind=kind,required=required,key=key)
+def field(name,label,kind='text',required=True,key=False,precision=None,signed=False):
+    value=dict(name=name,label=label,kind=kind,required=required,key=key)
+    if precision is not None:value['precision']=precision
+    if signed:value['signed']=True
+    return value
 
 def dataset(slug,section,title,fields,calculated=None):
     return dict(slug=slug,section=section,title=title,table='cfop_param_'+slug,
@@ -42,6 +45,36 @@ CATALOG=[
  dataset('logistica_reversa','Despesas','Logística reversa por unidade, produto e UF',[
   field('unidade','Unidade',key=True),field('produto','Produto',key=True),field('uf','UF',key=True),field('descricao','Descrição'),field('valor_kg','Custo (R$/kg)','number')]),
  dataset('descarga','Despesas','Clientes que cobram descarga',[field('cliente','Código do cliente',key=True),field('nome','Nome'),field('valor_kg','Descarga (R$/kg)','number')]),
+ dataset('cpv_produto','CPV','Custo industrial por produto',[
+  field('produto','Código do produto',key=True),field('descricao','Descrição'),
+  field('valor_kg','CPV (R$/kg)','number',precision=20),field('competencia_origem','Competência de origem','month'),field('origem','Origem / referência','longtext'),
+  field('tipo_origem','Tipo industrial: FRANGO ou FARINHA',required=False),
+  field('producao_kg','Produção do mês (kg)','number',False,precision=20,signed=True),
+  field('materia_prima_total','Matéria-prima total (R$)','number',False,precision=20),
+  field('embalagem_total','Custo total de embalagem (R$)','number',False,precision=20),
+  field('embalagem_kg','Embalagem por kg (R$/kg)','number',False,precision=20),
+  field('transformacao_total','Transformação total (R$)','number',False,precision=20),
+  field('estoque_matriz_kg','Estoque matriz (kg)','number',False,precision=20,signed=True),
+  field('logistica_mp_total','Farinha: logística MP (R$)','number',False,precision=20),
+  field('manutencao_total','Farinha: manutenção transporte (R$)','number',False,precision=20),
+  field('depreciacao_total','Farinha: depreciação transporte (R$)','number',False,precision=20)],
+  ['CPV/kg alimenta o resultado projetado; as parcelas industriais alimentam os cálculos específicos do Mix. A competência identifica a origem, não filtra o cadastro. Histórico de janeiro–novembro/2026 preservado.']),
+ dataset('despesa_fechamento','Despesas','Despesas do fechamento',[
+  field('codigo','Tipo: ADMINISTRATIVA, FINANCEIRA, COMERCIAL_SEM_COMISSAO ou LOGISTICA',key=True),
+  field('descricao','Descrição'),field('valor','Total mensal (R$)','money'),field('competencia_origem','Competência de origem','month'),field('origem','Origem / referência','longtext')],
+  ['Totais oficiais de entrada do fechamento. O código calcula o desconto de pallet e o rateio; não cadastrar resultado final por produto.']),
+ dataset('rendimento','Mix','Rendimentos',[
+  field('celula','Identificador da entrada no modelo',key=True),field('descricao','Linha / rendimento'),
+  field('valor','Coeficiente (0,10 = 10%)','number',precision=20),field('origem','Origem / referência','longtext')],
+  ['Somente coeficientes de entrada. Somas e representatividades são calculadas pelo motor.']),
+ dataset('formulacao','Mix','Formulações e insumos',[
+  field('celula','Identificador da entrada no modelo',key=True),field('descricao','Fórmula / ingrediente / custo'),
+  field('valor','Quantidade ou custo na unidade indicada','number',precision=20),field('origem','Origem / referência','longtext')],
+  ['Quantidades e custos de entrada da fórmula. Totais e participações percentuais continuam calculados no código.']),
+ dataset('mix_cenario','Mix','Cenário de produção',[
+  field('codigo','Identificador',key=True),field('aves','Número de aves','integer'),
+  field('peso_medio','Peso médio por ave (kg)','number',precision=20),field('origem','Origem / referência','longtext')],
+  ['Cenário padrão do Mix. Os filtros de simulação não alteram o cadastro.']),
 ]
 REGISTRY={c['slug']:c for c in CATALOG}
 
@@ -69,8 +102,8 @@ def validate(slug,data):
             if isinstance(v,(bool,float)) or not isinstance(v,(str,int,Decimal)):raise ValueError('Informe decimal como texto em '+f['label']+'.')
             try:n=Decimal(v)
             except InvalidOperation:raise ValueError('Número inválido em '+f['label']+'.') from None
-            scale=0 if kind=='integer' else 2 if kind=='money' else 10
-            if not n.is_finite() or n<0 or n>=Decimal('1000000000000000000') or n.normalize().as_tuple().exponent < -scale:raise ValueError('Valor ou precisão inválida em '+f['label']+'.')
+            scale=0 if kind=='integer' else 2 if kind=='money' else f.get('precision',10)
+            if not n.is_finite() or (n<0 and not f.get('signed')) or abs(n)>=Decimal('1000000000000000000') or n.normalize().as_tuple().exponent < -scale:raise ValueError('Valor ou precisão inválida em '+f['label']+'.')
             if kind=='percent' and n>100:raise ValueError('Percentual deve ficar entre 0 e 100.')
             out[f['name']]=n
         else:
@@ -95,6 +128,17 @@ def validate(slug,data):
         if slug=='folha_vendedor' and out.get('adicional_modo') not in (None,'DIGITADO','UM_DOZE'):raise ValueError('Adicional deve ser DIGITADO ou UM_DOZE.')
         if slug=='folha_vendedor' and out.get('percentual_origem') not in (None,'FOLHA','COMISSAO_VENDEDOR'):raise ValueError('Origem do percentual deve ser FOLHA ou COMISSAO_VENDEDOR.')
         if slug=='folha_gestor' and out['nivel'] not in (1,2,3):raise ValueError('Nível do gestor deve ser 1, 2 ou 3.')
+    if slug=='despesa_fechamento' and out['codigo'] not in ('ADMINISTRATIVA','FINANCEIRA','COMERCIAL_SEM_COMISSAO','LOGISTICA'):
+        raise ValueError('Tipo de despesa de fechamento inválido.')
+    if slug=='cpv_produto' and out.get('tipo_origem') not in (None,'FRANGO','FARINHA'):raise ValueError('Tipo industrial inválido.')
+    if slug in ('rendimento','formulacao'):
+        import re
+        mix_ref=slug=='formulacao' and re.fullmatch(r'AnaliseMix![DEFIJ][1-9][0-9]?',out['celula'])
+        if not mix_ref and not re.fullmatch(r'[CGKO][1-9][0-9]?',out['celula']):raise ValueError('Identificador de entrada inválido para o modelo.')
+        if slug=='rendimento' and not out['celula'].startswith('C'):raise ValueError('Rendimento deve identificar um coeficiente da coluna C.')
+        if slug=='formulacao' and out['celula'].startswith('C'):raise ValueError('Formulação deve identificar entrada G, K, O ou AnaliseMix!.')
+    if slug=='mix_cenario' and (out['codigo']!='PADRAO' or out['aves']<1 or out['peso_medio']<=0):
+        raise ValueError('Use cenário PADRAO, aves e peso médio positivos.')
     return out
 
 def ddl():
@@ -113,9 +157,9 @@ END; $$;''']
     for c in CATALOG:
         cols=[]
         for f in c['fields']:
-            typ='numeric(28,10)' if f['kind'] in ('money','number','percent','integer') else 'text'
+            typ=('numeric(38,20)' if f.get('precision')==20 else 'numeric(28,10)') if f['kind'] in ('money','number','percent','integer') else 'text'
             constraints=(' NOT NULL' if f['required'] else '')
-            if typ.startswith('numeric'):constraints+=' CHECK ('+f['name']+' >= 0)'
+            if typ.startswith('numeric') and not f.get('signed'):constraints+=' CHECK ('+f['name']+' >= 0)'
             if f['kind']=='percent':constraints+=' CHECK ('+f['name']+' <= 100)'
             if f['kind']=='integer':constraints+=' CHECK ('+f['name']+' = trunc('+f['name']+'))'
             cols.append(f['name']+' '+typ+constraints)

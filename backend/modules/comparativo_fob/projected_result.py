@@ -7,10 +7,11 @@ ZERO=Decimal(0)
 
 
 def read_months(conn,start,end):
-    if conn.execute("SELECT to_regclass('comercial.fob_fechamento_mensal') objeto").fetchone()['objeto'] is None:return {}
+    exists=conn.execute("SELECT to_regclass('comercial.fob_fechamento_mensal') objeto").fetchone()['objeto']
     rows=conn.execute('''SELECT competencia,conteudo,versao,lote FROM comercial.fob_fechamento_mensal
-        WHERE competencia BETWEEN date_trunc('month',%s::date)::date AND date_trunc('month',%s::date)::date''',[start,end]).fetchall()
-    return {str(r['competencia'])[:7]:r for r in rows}
+        WHERE competencia BETWEEN date_trunc('month',%s::date)::date AND date_trunc('month',%s::date)::date''',[start,end]).fetchall() if exists else []
+    from .financial_parameters import extend_months
+    return extend_months(conn,start,end,{str(r['competencia'])[:7]:r for r in rows})
 
 
 def enrich(rows,months,gross):

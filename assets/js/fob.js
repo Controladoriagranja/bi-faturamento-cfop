@@ -29,7 +29,7 @@
   document.querySelectorAll('[data-fob-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.fobMode===mode)));
   for(const key of ['unidade','familia','canal'])$('fob-filter-'+key).querySelector('button').setAttribute('aria-labelledby',{'unidade':'fob-unit-label','familia':'fob-family-label','canal':'fob-channel-label'}[key]);
   document.addEventListener('keydown',event=>{if(event.key==='Escape')filters.closeAll();});
-  function status(text,error=false){$('fob-status').textContent=text;$('fob-status').className='status '+(error?'error':'info');}
+  function status(text,error=false){$('fob-status').textContent=text;$('fob-status').className='status '+(error?'error':'info');if(error)window.ReportParameterNotice?.show(null,'fob-status');}
   function referenceVisible(){return $('fob-reference').checked&&payload?.contexto?.referencia_disponivel!==false;}
   function secondary(parent,text){parent.append(node('small',text,'fob-secondary'));}
   function provisionalParameters(data=payload){
@@ -165,7 +165,7 @@
       const result=await apiGet(APP_CONFIG.fob.resumo,{...params,parametros:'atuais'},{signal:summaryController.signal});
       if(own!==summarySeq)return;
       if(!Array.isArray(result.grupos)||!Array.isArray(result.familias)||!result.total)throw new Error('Resposta do comparativo inválida.');
-      payload=result;applied=structuredClone(params);state.save({applied});render();FreightContext.setApplied(applied);freightNotice.set(applied);status('Comparativo atualizado.'+(!state.matchesDraft(params)?' Há filtros alterados; consulte para aplicá-los.':''));
+      ReportParameterNotice.show(result,'fob-status');payload=result;applied=structuredClone(params);state.save({applied});render();FreightContext.setApplied(applied);freightNotice.set(applied);status('Comparativo atualizado.'+(!state.matchesDraft(params)?' Há filtros alterados; consulte para aplicá-los.':''));
       if(dialog.open){detail.base=structuredClone(applied);loadItems();}
     }catch(error){
       if(error.name==='AbortError'||own!==summarySeq)return;

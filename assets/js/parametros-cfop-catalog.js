@@ -1,10 +1,9 @@
-// Metadados do catalogo oficial.
+// Metadados oficiais; valores somente do PostgreSQL.
 window.CFOP_PARAM_CATALOG = [
   {
     "slug": "produto_familia",
     "section": "De-Para",
     "title": "Família por produto",
-    "table": "cfop_param_produto_familia",
     "fields": [
       {
         "name": "produto",
@@ -27,7 +26,6 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "condicao_pagamento",
     "section": "Condições de pagamento",
     "title": "Condições de pagamento",
-    "table": "cfop_param_condicao_pagamento",
     "fields": [
       {
         "name": "codigo",
@@ -50,7 +48,6 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "cidade_regiao",
     "section": "Cidades e regiões",
     "title": "Região por cidade",
-    "table": "cfop_param_cidade_regiao",
     "fields": [
       {
         "name": "cidade",
@@ -73,7 +70,6 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "folha_vendedor",
     "section": "Comissão",
     "title": "Parâmetros de folha por vendedor",
-    "table": "cfop_param_folha_vendedor",
     "fields": [
       {
         "name": "vendedor",
@@ -187,7 +183,6 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "folha_gestor",
     "section": "Comissão",
     "title": "Gestores e rateio da folha",
-    "table": "cfop_param_folha_gestor",
     "fields": [
       {
         "name": "codigo",
@@ -275,7 +270,6 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "calendario_folha",
     "section": "Comissão",
     "title": "Calendário mensal da folha",
-    "table": "cfop_param_calendario_folha",
     "fields": [
       {
         "name": "competencia",
@@ -321,7 +315,6 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "estado",
     "section": "Despesas",
     "title": "Despesas por estado",
-    "table": "cfop_param_estado",
     "fields": [
       {
         "name": "uf",
@@ -358,7 +351,6 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "comissao_vendedor",
     "section": "Despesas",
     "title": "Comissão por vendedor",
-    "table": "cfop_param_comissao_vendedor",
     "fields": [
       {
         "name": "vendedor",
@@ -404,7 +396,6 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "comissao_cd",
     "section": "Despesas",
     "title": "Comissão dos CDs",
-    "table": "cfop_param_comissao_cd",
     "fields": [
       {
         "name": "unidade",
@@ -436,7 +427,6 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "contrato",
     "section": "Despesas",
     "title": "Contratos por cliente ou rede",
-    "table": "cfop_param_contrato",
     "fields": [
       {
         "name": "alvo_tipo",
@@ -503,7 +493,6 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "pallet_valor",
     "section": "Despesas",
     "title": "Valor do pallet",
-    "table": "cfop_param_pallet_valor",
     "fields": [
       {
         "name": "codigo",
@@ -526,7 +515,6 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "pallet_cliente",
     "section": "Despesas",
     "title": "Clientes que não devolvem pallet",
-    "table": "cfop_param_pallet_cliente",
     "fields": [
       {
         "name": "cliente",
@@ -549,7 +537,6 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "subproduto",
     "section": "Despesas",
     "title": "Classificação de subprodutos e óleos",
-    "table": "cfop_param_subproduto",
     "fields": [
       {
         "name": "produto",
@@ -579,7 +566,6 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "aliquota",
     "section": "Despesas",
     "title": "Alíquotas",
-    "table": "cfop_param_aliquota",
     "fields": [
       {
         "name": "tributo",
@@ -602,7 +588,6 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "logistica_reversa",
     "section": "Despesas",
     "title": "Logística reversa por unidade, produto e UF",
-    "table": "cfop_param_logistica_reversa",
     "fields": [
       {
         "name": "unidade",
@@ -646,7 +631,6 @@ window.CFOP_PARAM_CATALOG = [
     "slug": "descarga",
     "section": "Despesas",
     "title": "Clientes que cobram descarga",
-    "table": "cfop_param_descarga",
     "fields": [
       {
         "name": "cliente",
@@ -671,5 +655,294 @@ window.CFOP_PARAM_CATALOG = [
       }
     ],
     "calculated": []
+  },
+  {
+    "slug": "cpv_produto",
+    "section": "CPV",
+    "title": "Custo industrial por produto",
+    "fields": [
+      {
+        "name": "produto",
+        "label": "Código do produto",
+        "kind": "text",
+        "required": true,
+        "key": true
+      },
+      {
+        "name": "descricao",
+        "label": "Descrição",
+        "kind": "text",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "valor_kg",
+        "label": "CPV (R$/kg)",
+        "kind": "number",
+        "required": true,
+        "key": false,
+        "precision": 20
+      },
+      {
+        "name": "competencia_origem",
+        "label": "Competência de origem",
+        "kind": "month",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "origem",
+        "label": "Origem / referência",
+        "kind": "longtext",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "tipo_origem",
+        "label": "Tipo industrial: FRANGO ou FARINHA",
+        "kind": "text",
+        "required": false,
+        "key": false
+      },
+      {
+        "name": "producao_kg",
+        "label": "Produção do mês (kg)",
+        "kind": "number",
+        "required": false,
+        "key": false,
+        "precision": 20,
+        "signed": true
+      },
+      {
+        "name": "materia_prima_total",
+        "label": "Matéria-prima total (R$)",
+        "kind": "number",
+        "required": false,
+        "key": false,
+        "precision": 20
+      },
+      {
+        "name": "embalagem_total",
+        "label": "Custo total de embalagem (R$)",
+        "kind": "number",
+        "required": false,
+        "key": false,
+        "precision": 20
+      },
+      {
+        "name": "embalagem_kg",
+        "label": "Embalagem por kg (R$/kg)",
+        "kind": "number",
+        "required": false,
+        "key": false,
+        "precision": 20
+      },
+      {
+        "name": "transformacao_total",
+        "label": "Transformação total (R$)",
+        "kind": "number",
+        "required": false,
+        "key": false,
+        "precision": 20
+      },
+      {
+        "name": "estoque_matriz_kg",
+        "label": "Estoque matriz (kg)",
+        "kind": "number",
+        "required": false,
+        "key": false,
+        "precision": 20,
+        "signed": true
+      },
+      {
+        "name": "logistica_mp_total",
+        "label": "Farinha: logística MP (R$)",
+        "kind": "number",
+        "required": false,
+        "key": false,
+        "precision": 20
+      },
+      {
+        "name": "manutencao_total",
+        "label": "Farinha: manutenção transporte (R$)",
+        "kind": "number",
+        "required": false,
+        "key": false,
+        "precision": 20
+      },
+      {
+        "name": "depreciacao_total",
+        "label": "Farinha: depreciação transporte (R$)",
+        "kind": "number",
+        "required": false,
+        "key": false,
+        "precision": 20
+      }
+    ],
+    "calculated": [
+      "CPV/kg alimenta o resultado projetado; as parcelas industriais alimentam os cálculos específicos do Mix. A competência identifica a origem, não filtra o cadastro. Histórico de janeiro–novembro/2026 preservado."
+    ]
+  },
+  {
+    "slug": "despesa_fechamento",
+    "section": "Despesas",
+    "title": "Despesas do fechamento",
+    "fields": [
+      {
+        "name": "codigo",
+        "label": "Tipo: ADMINISTRATIVA, FINANCEIRA, COMERCIAL_SEM_COMISSAO ou LOGISTICA",
+        "kind": "text",
+        "required": true,
+        "key": true
+      },
+      {
+        "name": "descricao",
+        "label": "Descrição",
+        "kind": "text",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "valor",
+        "label": "Total mensal (R$)",
+        "kind": "money",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "competencia_origem",
+        "label": "Competência de origem",
+        "kind": "month",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "origem",
+        "label": "Origem / referência",
+        "kind": "longtext",
+        "required": true,
+        "key": false
+      }
+    ],
+    "calculated": [
+      "Totais oficiais de entrada do fechamento. O código calcula o desconto de pallet e o rateio; não cadastrar resultado final por produto."
+    ]
+  },
+  {
+    "slug": "rendimento",
+    "section": "Mix",
+    "title": "Rendimentos",
+    "fields": [
+      {
+        "name": "celula",
+        "label": "Identificador da entrada no modelo",
+        "kind": "text",
+        "required": true,
+        "key": true
+      },
+      {
+        "name": "descricao",
+        "label": "Linha / rendimento",
+        "kind": "text",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "valor",
+        "label": "Coeficiente (0,10 = 10%)",
+        "kind": "number",
+        "required": true,
+        "key": false,
+        "precision": 20
+      },
+      {
+        "name": "origem",
+        "label": "Origem / referência",
+        "kind": "longtext",
+        "required": true,
+        "key": false
+      }
+    ],
+    "calculated": [
+      "Somente coeficientes de entrada. Somas e representatividades são calculadas pelo motor."
+    ]
+  },
+  {
+    "slug": "formulacao",
+    "section": "Mix",
+    "title": "Formulações e insumos",
+    "fields": [
+      {
+        "name": "celula",
+        "label": "Identificador da entrada no modelo",
+        "kind": "text",
+        "required": true,
+        "key": true
+      },
+      {
+        "name": "descricao",
+        "label": "Fórmula / ingrediente / custo",
+        "kind": "text",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "valor",
+        "label": "Quantidade ou custo na unidade indicada",
+        "kind": "number",
+        "required": true,
+        "key": false,
+        "precision": 20
+      },
+      {
+        "name": "origem",
+        "label": "Origem / referência",
+        "kind": "longtext",
+        "required": true,
+        "key": false
+      }
+    ],
+    "calculated": [
+      "Quantidades e custos de entrada da fórmula. Totais e participações percentuais continuam calculados no código."
+    ]
+  },
+  {
+    "slug": "mix_cenario",
+    "section": "Mix",
+    "title": "Cenário de produção",
+    "fields": [
+      {
+        "name": "codigo",
+        "label": "Identificador",
+        "kind": "text",
+        "required": true,
+        "key": true
+      },
+      {
+        "name": "aves",
+        "label": "Número de aves",
+        "kind": "integer",
+        "required": true,
+        "key": false
+      },
+      {
+        "name": "peso_medio",
+        "label": "Peso médio por ave (kg)",
+        "kind": "number",
+        "required": true,
+        "key": false,
+        "precision": 20
+      },
+      {
+        "name": "origem",
+        "label": "Origem / referência",
+        "kind": "longtext",
+        "required": true,
+        "key": false
+      }
+    ],
+    "calculated": [
+      "Cenário padrão do Mix. Os filtros de simulação não alteram o cadastro."
+    ]
   }
 ];
