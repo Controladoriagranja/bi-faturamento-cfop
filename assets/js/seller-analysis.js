@@ -20,6 +20,7 @@
   function params(){return {data_inicio:$('seller-start').value,data_fim:$('seller-end').value,unidade:$('seller-unit').value,regional:$('seller-region').value,produto:$('seller-product').value};}
   function persist(){state.save({draft:params(),sortKey,direction,sorted});}
   function status(text,error=false){$('seller-status').textContent=text;$('seller-status').classList.toggle('error',error);}
+  const freightNotice=new FreightPendingNotice($('seller-freight-notice'));
   const freightPath='\\\\192.168.1.139\\Controladoria\\BI_Granja\\Planilhas_BI\\Faturamento-CFOP\\Fretes.xlsx';
   $('seller-freight-path').textContent=freightPath;
   function pendingHelp(item){
@@ -95,7 +96,7 @@
   async function query(override){if(window.PortalFilterUI?.defer(()=>query(),2))return;
     const own=++sequence;controller?.abort();controller=new AbortController();payload=null;$('seller-pending-items').hidden=true;$('seller-export').disabled=true;if($('seller-dialog').open)$('seller-dialog').close();if(reasonDialog.open)reasonDialog.close();
     $('seller-table').tBodies[0].replaceChildren();$('seller-table').tFoot.replaceChildren();$('seller-period').textContent='—';$('seller-validation').textContent='—';
-    const p=override||params();persist();status('Calculando a análise com o motor FOB operacional…');form.setAttribute('aria-busy','true');
+    const p=override||params();freightNotice.set({...p,unidade:p.unidade?[p.unidade]:[]});persist();status('Calculando a análise com o motor FOB operacional…');form.setAttribute('aria-busy','true');
     try{const data=await apiGet(endpoint,p,{signal:controller.signal});if(own!==sequence)return;
       if(!Array.isArray(data.linhas)||!Array.isArray(data.produtos)||!Array.isArray(data.consolidacoes))throw new Error('Resposta incompleta da análise regional.');
       payload=data;applied={...p};$('seller-pending-items').hidden=!data.total_pendencias_itens;$('seller-pending-items').textContent='Ver '+data.total_pendencias_itens+' itens pendentes';state.save({applied});fillSelect('seller-region',data.filtros.regionais);fillSelect('seller-product',data.filtros.produtos.map(r=>({...r,label:r.codigo+' — '+r.descricao})),'label','codigo');
@@ -132,7 +133,7 @@
   $('seller-detail-export').addEventListener('click',()=>csv(detailRows,detailColumns,`produtos-regional-${applied.data_inicio}-${applied.data_fim}.csv`));
   $('seller-close').addEventListener('click',()=>$('seller-dialog').close());
   form.addEventListener('submit',e=>{e.preventDefault();query();});form.addEventListener('change',()=>{persist();if(payload)status('Filtros alterados. Consulte para aplicá-los.');});window.addEventListener('pagehide',persist);
-  $('seller-clear-filters').addEventListener('click',()=>{if(window.PortalFilterUI?.isMobile){for(const id of ['seller-start','seller-end','seller-unit','seller-region','seller-product'])$(id).value='';persist();status('Seleções limpas. Defina o período e aplique os filtros.');return;}
+  $('seller-clear-filters').addEventListener('click',()=>{freightNotice.set(null);if(window.PortalFilterUI?.isMobile){for(const id of ['seller-start','seller-end','seller-unit','seller-region','seller-product'])$(id).value='';persist();status('Seleções limpas. Defina o período e aplique os filtros.');return;}
     controller?.abort();sequence++;payload=null;applied=null;$('seller-pending-items').hidden=true;
     for(const id of ['seller-start','seller-end','seller-unit','seller-region','seller-product'])$(id).value='';
     state.save({applied:null});persist();if($('seller-dialog').open)$('seller-dialog').close();if(reasonDialog.open)reasonDialog.close();

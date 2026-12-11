@@ -246,8 +246,8 @@
       if(c.value===null){
         const topic={comissao:'folha_vendedor',adicional_comissao:'comissao_cd',contrato:'contrato',logistica_reversa:'logistica_reversa',pallet:'pallet_valor',descarga:'descarga'}[key];
         const help=node('p',key==='frete'?'Como resolver: preencha o frete por kg ou confirme zero na tela de fretes. Se houver identificação inválida, confira os itens e a origem da NF.':key==='logistica_reversa'?'Como resolver: confira o cadastro de logística reversa com a unidade, produto e UF deste item. Ausência não equivale a zero.':'Como resolver: confira os parâmetros e a fórmula informada acima; complete o cadastro que estiver ausente.');part.append(help);
-        const link=node('a',key==='frete'?'Abrir Fretes a preencher neste período':'Abrir Parâmetros CFOP');
-        link.href=key==='frete'?FreightContext.href('frete-pendente.html',{...applied,unidade:[item.identificacao.unidade_documento]}):'parametros-cfop.html'+(topic?'?cadastro='+encodeURIComponent(topic):'');part.append(link);
+        const link=node(key==='frete'?'a':'span',key==='frete'?'Consultar fretes pendentes neste período':'Conferir o cadastro no aplicativo local de parâmetros.');
+        if(key==='frete')link.href=FreightContext.href('frete-pendente.html',{...applied,unidade:[item.identificacao.unidade_documento]});part.append(link);
       }
       grid.append(part);
     }

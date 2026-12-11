@@ -5,8 +5,8 @@
   <script>try{const t=localStorage.getItem('bi-zootecnico-theme');document.documentElement.dataset.theme=(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';}catch(_){}</script>
   <title>Comparativo Mix · Granja Brasília</title>
   <link rel="icon" href="assets/img/favicon-granja.png"><link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/navigation.css"><link rel="stylesheet" href="assets/css/mix.css">
-  <script src="assets/portal-filters.js?v=0853bf2351e7"></script><script defer src="assets/js/theme.js"></script><script defer src="assets/js/config.js"></script><script defer src="assets/js/api.js?v=2080e803a814"></script><script defer src="assets/js/csv-export.js"></script><script defer src="assets/js/report-state.js"></script><script defer src="assets/js/navigation.js"></script><script defer src="assets/js/mix.js?v=b3b8abc71f78"></script>
-<link rel="stylesheet" href="assets/portal-filters.css?v=d217e8f417df"></head>
+  <script src="assets/portal-filters.js?v=0853bf2351e7"></script><script defer src="assets/js/theme.js"></script><script defer src="assets/js/config.js"></script><script defer src="assets/js/api.js?v=2080e803a814"></script><script defer src="assets/js/csv-export.js"></script><script defer src="assets/js/report-state.js"></script><script defer src="assets/js/navigation.js?v=20261211-subrelatorio"></script><link rel="stylesheet" href="assets/css/freight-pending-notice.css?v=20261211-subrelatorio"><script defer src="assets/js/freight-context.js"></script><script defer src="assets/js/freight-pending-notice.js?v=20261211-subrelatorio"></script><script defer src="assets/js/mix.js?v=20261211-subrelatorio"></script>
+<link rel="stylesheet" href="assets/portal-filters.css?v=d217e8f417df"><link rel="stylesheet" href="assets/css/report-layout.css?v=20261211-subrelatorio"></head>
 <body data-page="comparativo-mix">
 <main class="workspace">
   <div class="brand-row"><img src="assets/img/logo-granja-brasilia-clara.png" alt="Granja Brasília"><div><span class="eyebrow">COMERCIAL</span><p>Comparativo Mix</p></div><button type="button" class="theme-toggle" data-theme-toggle aria-label="Alternar tema"><span data-theme-icon aria-hidden="true">◐</span></button></div>
@@ -23,7 +23,7 @@
     </div>
     <p class="mix-note">Consulte um único mês. Alterar aves ou peso simula o cenário, sem gravar no banco. Januária não participa do universo de preços desta tabela do Excel.</p>
   </form>
-  <p id="mix-status" class="status" role="status" aria-live="polite">Aguardando consulta autenticada.</p>
+  <p id="mix-status" class="status" role="status" aria-live="polite">Aguardando consulta autenticada.</p><a id="mix-freight-notice" class="freight-pending-notice" hidden></a>
   <section class="report-card" aria-labelledby="mix-title">
     <header class="report-header"><h1 id="mix-title">Comparativo Mix<span>Alternativas de produção e geração de caixa</span></h1><div class="period"><span>PERÍODO CONSULTADO</span><strong id="mix-period">—</strong></div></header>
     <div class="mix-tools"><p>Clique no resultado ou no ! para conferir fórmula, origem e pendências.</p><button id="mix-export" type="button" disabled>Exportar CSV</button></div>

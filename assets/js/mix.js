@@ -5,6 +5,7 @@
   const defaults={data_inicio:'2026-10-01',data_fim:'2026-10-31',unidade:'',comparacao:'',aves:'',peso_medio:''};
   const percent=new Intl.NumberFormat('pt-BR',{style:'percent',minimumFractionDigits:1,maximumFractionDigits:2});
   const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const freightNotice=new FreightPendingNotice($('mix-freight-notice'));
   let data=null,busy=false,controller=null,restoreComparison=true;
   function values(){return Object.fromEntries(Object.entries(ids).map(([key,id])=>[key,$(id).value]));}
   function save(){store.save({draft:values()});}
@@ -29,6 +30,7 @@
   async function load(){if(window.PortalFilterUI?.defer(()=>load(),2))return;
     if(busy)return;if(!form.reportValidity())return;
     const params=values();if(params.data_inicio>params.data_fim||params.data_inicio.slice(0,7)!==params.data_fim.slice(0,7)){status('Selecione datas do mesmo mês, em ordem válida.',true);return;}
+    freightNotice.set({...params,unidade:params.unidade?[params.unidade]:[]});
     delete params.comparacao;busy=true;save();controller=new AbortController();
     form.querySelector('[type="submit"]').disabled=true;$('mix-export').disabled=true;status('Consultando preços FOB e parâmetros mensais…');
     try{
