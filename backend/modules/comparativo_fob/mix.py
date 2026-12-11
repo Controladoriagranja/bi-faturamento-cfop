@@ -21,7 +21,7 @@ def response(rows,closure,start,end,units,overrides=None,cache=None):
             aviso='Parâmetros industriais do Mix ainda não homologados/importados para o mês.' if not parameters else None),
         simulacao=dict(aves=(overrides or {}).get('C4') or (parameters or {}).get('cells',{}).get('AnaliseMix',{}).get('C4'),
             peso_medio=(overrides or {}).get('C5') or (parameters or {}).get('cells',{}).get('AnaliseMix',{}).get('C5')),
-        origem=dict(precos='PostgreSQL: motor FOB operacional; sem preços finais do Excel.',
+        origem=dict(modo='parametros_atuais' if start>=date(2026,12,1) else 'historico_cadastrado',cadastros='comercial.cfop_param_*' if start>=date(2026,12,1) else 'comercial.fob_cadastro',precos='PostgreSQL: motor FOB operacional; sem preços finais do Excel.',
             parametros='comercial.fob_fechamento_mensal.conteudo.mix' if parameters else 'Cadastro mensal Mix ausente; a prévia não é utilizada pelo Portal.',
             unidades=units,fechamento_versao=(closure or {}).get('versao'),
             metodo=method()['referencia_metodo']),
@@ -52,7 +52,7 @@ def execute(service,request):
         scope=sha256(('mix\0'+request.headers.get('authorization','')+'\0'+request.headers.get('x-portal-authorization','')).encode()).hexdigest()
         reference=SimpleNamespace(period=('0001-01-01','0001-01-01'),index={})
         with service.context.banco() as conn:
-            bundle,cache=_month(service,conn,start.replace(day=1),end.replace(day=monthrange(end.year,end.month)[1]),reference,scope)
+            bundle,cache=_month(service,conn,start.replace(day=1),end.replace(day=monthrange(end.year,end.month)[1]),reference,scope,parameters=True)
             closure=read_months(conn,start,end).get(str(start)[:7])
         rows=[r for r,_ in bundle['rows'] if start<=date.fromisoformat(str(r['identificacao']['data']))<=end
               and code(r['identificacao']['unidade_documento']) in units]

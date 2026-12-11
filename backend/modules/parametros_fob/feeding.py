@@ -38,6 +38,19 @@ def _january_reconciliation_exclusion(item):
 
 
 def _load_month(conn,base_start,base_end,reference,parameters=False):
+    if parameters and base_start<date(2026,12,1)<=base_end:
+        historical=_load_month(conn,base_start,date(2026,11,30),reference,True)
+        current=_load_month(conn,date(2026,12,1),base_end,reference,True)
+        combined=dict(current,rows=historical['rows']+current['rows'])
+        for key in ('peso_zero_janeiro','conciliacao_janeiro','peso_zero_historico','conciliacao_historica'):
+            combined[key]=historical[key]+current[key]
+        return combined
+    requested_parameters=parameters
+    parameters=parameters and base_start>=date(2026,12,1)
+    legacy_sellers={}
+    if requested_parameters and not parameters:
+        from .seller_analysis import seller_map
+        legacy_sellers=seller_map(conn.execute("SELECT vendedor,vendedor_pai FROM comercial.vendedor_grupo").fetchall())
     rules=read_current(conn,base_start,base_end)
     if parameters:rules=[r for r in rules if r['tipo']=='frete']
     payroll_rules=[r for r in rules if r['tipo']=='folha']
@@ -87,6 +100,9 @@ def _load_month(conn,base_start,base_end,reference,parameters=False):
             row['origem_classificacao']=item.get('_classification')
             unit=code(item.get('unidade_documento'))
             row['vendedor_pai']='CD Rib. Neves' if unit=='180' else 'Januária' if unit=='102' else (item.get('_classification',{}).get('vendedor_pai') or 'Não classificado')
+        if requested_parameters and not parameters:
+            unit=code(item.get('unidade_documento'))
+            row['vendedor_pai']='CD Rib. Neves' if unit=='180' else 'Januária' if unit=='102' else legacy_sellers.get(code(item.get('vendedor')),'Não classificado')
         row.update(familia=item.get('familia_grupo') or item.get('familia') or 'Sem família',
             canal=item.get('canal_grupo','Não classificado'),produto_descricao=item.get('produto_descricao'),
             provisorio=bool(item.get('_provisional')),divergente=False)
@@ -212,7 +228,7 @@ def execute_master(service,operation,start,end,choices,search,single,reference,*
             for group in [result['total'],*result.get('grupos',[]),*result.get('familias',[]),*result.get('canais',[])]:
                 for key in ('peso_excel','valor_fob_excel','pm_fob_excel','diferenca_peso','diferenca_fob'):group[key]=None
         if parameters:
-            result['contexto'].update(modo='parametros_atuais',origem='PostgreSQL / Parametros CFOP atuais',
+            result['contexto'].update(modo='parametros_atuais' if start>=date(2026,12,1) else 'historico_cadastrado' if end<date(2026,12,1) else 'historico_e_parametros_atuais',origem='PostgreSQL / histórico até novembro de 2026; Parâmetros CFOP desde dezembro de 2026',
                 calendarios=bundle['calendarios'],
                 observacao='Despesas, folha, gestores, familias e canais dos parametros atuais. Frete da origem valido ou preenchimento do Portal; Ignorar confirma zero. Januaria preserva custo mensal. Calendario seg-sex com referencia nacional; conferir feriados locais.')
         result=public(result)

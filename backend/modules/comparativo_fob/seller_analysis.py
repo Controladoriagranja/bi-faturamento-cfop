@@ -37,7 +37,7 @@ def region(item, sellers):
     unit = normalized(item['identificacao']['unidade_documento'])
     if unit == '180': return 'CD Ribeirão da Neves'
     if unit == '102': return 'Januária'
-    return sellers.get(normalized(item['dados_entrada'].get('vendedor')), 'Não classificado')
+    return item.get('vendedor_pai') or sellers.get(normalized(item['dados_entrada'].get('vendedor')), 'Não classificado')
 
 
 def pending_reason(row):
@@ -190,8 +190,8 @@ def execute(service, request):
         reference = SimpleNamespace(period=('0001-01-01','0001-01-01'), index={})
         with service.context.banco() as conn:
             bundle, cache = _month(service, conn, start.replace(day=1),
-                end.replace(day=monthrange(end.year,end.month)[1]), reference, scope)
-            sellers = seller_map(conn.execute('SELECT vendedor,vendedor_pai FROM comercial.vendedor_grupo').fetchall())
+                end.replace(day=monthrange(end.year,end.month)[1]), reference, scope, parameters=True)
+            sellers = {}  # A regional acompanha a origem de cada competencia no motor.
             from .projected_result import read_months,enrich
             closures=read_months(conn,start,end)
             from fob.master_repository import SALES_VIEW
@@ -208,7 +208,7 @@ def execute(service, request):
             ctx.prec = 38
             result = build_analysis(rows, sellers, tuple(map(normalized, filters['unidade'])), filters['regional'], filters['produto'])
         result['contexto'] = dict(data_inicio=start, data_fim=end, fonte='comercial.vw_faturamento_vendedor_pai_itens',
-            modo='planilhas_mestre', cache_calculo=cache, benchmark='Mesmo produto nas quatro unidades e todas as regionais no período; filtros de exibição não alteram esse PM.',
+            modo='parametros_atuais' if start>=date(2026,12,1) else 'historico_cadastrado' if end<date(2026,12,1) else 'historico_e_parametros_atuais', cache_calculo=cache, benchmark='Mesmo produto nas quatro unidades e todas as regionais no período; filtros de exibição não alteram esse PM.',
             percentuais='Peso e FOB divididos pelo total do catálogo principal nas unidades/produtos selecionados, antes do filtro regional.',
             fechamento=financial_status,impostos_status='PENDENTE_CONFERENCIA_RESPONSAVEIS',
             observacao_resultado='Custos da própria competência; rateio pela base integral do mês. % Resultado regional usa valor_produto de toda a regional, conforme K136.',
