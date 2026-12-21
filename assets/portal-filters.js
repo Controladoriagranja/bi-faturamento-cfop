@@ -38,7 +38,7 @@
       card.classList.toggle('mobile-filters-relocated',media.matches);
       document.body.classList.toggle('mz-floating-filters',media.matches);
       if(media.matches){find('.mobile-filter-mount').append(grid);find('.mobile-filter-actions').prepend(clear);}
-      else {gridHome.after(grid);clearHome.after(clear);}
+      else {gridHome.after(grid);clearHome.after(clear);}clear.hidden=!media.matches||!grid.querySelector('.portal-original-clear');
     }
     function paint(height) {visible=Math.max(closed,Math.min(maximum,height));shell.style.setProperty('--mobile-visible',`${visible}px`);}
     const middle=()=>Math.min(maximum,Math.max(240,maximum*.64));
