@@ -1,0 +1,40 @@
+# Regras do novo CFOP — atualizadas em 29/12/2026
+
+## Base e apresentação
+- Partir da view tratada `comercial.vw_faturamento_vendedor_pai_itens`, mantendo uma linha por item.
+- Tela estática; snapshot JSON local. Não há atualização automática nem gravação no banco.
+- Zero confirmado ou custo não aplicável: zero sem alerta. Informação necessária ausente, vínculo ambíguo ou cálculo não concluído: zero visual com exclamação e motivo. Não converter ausência em zero confirmado nos dados.
+
+## Frete — regra vigente
+1. Frete/kg preenchido e diferente de zero no CFOP tem prioridade, independentemente do tipo.
+2. Tipo 1 com frete/kg zero ou vazio: copiar diretamente a coluna K `Frete x Peso` do Gerencial de Frete pelo cliente, respeitando a unidade coberta pelo relatório. Não dividir novamente nem recalcular a tarifa.
+3. Sem frete preenchido e tipo diferente de 1: zero.
+4. Cliente ausente, tarifa vazia, unidade sem fonte ou tarifas conflitantes: informação faltante, com alerta. Tarifa zero encontrada no Gerencial é válida.
+5. Total do item = tarifa por kg × peso do item.
+
+Histórico: substitui a busca de `Valor/KG Tabela` no controle de frete e a proposta de calcular Valor Frete / Peso Transportado. `Frete x Peso` pode incluir descarga; foi escolhido explicitamente pelo usuário e é copiado integralmente, sem dedução automática.
+
+## Descarga
+- Controle de frete: descarga total / peso líquido da OC, aplicado ao peso do item.
+- Sem ocorrência na fonte fornecida: zero; fonte de unidade ausente, identificação ambígua ou peso líquido inválido para uma descarga não zero: alerta.
+- Histórico: peso líquido substituiu peso bruto.
+
+## Pallet
+- Consolidar volumes por OC e cliente; acima de 50 volumes, quantidade = teto(volumes / 50), a R$ 28 por pallet.
+- Ratear pelo peso total do mesmo cliente na unidade e período consultado. Canal por volume não substitui o canal cadastrado.
+
+## Logística reversa
+- Origem `nf_por_item.xlsx`, operação Geral e código 45777; somar `Valor Item` por unidade e período.
+- Dividir pelo peso vendido do cliente 45777 na mesma unidade e período; aplicar aos itens desse cliente. Outros clientes: não aplicável.
+
+## CPV
+- Custo Unitário por produto do mês anterior: novembro alimenta dezembro. Respeitar unidade e medida compatível.
+
+## Impostos
+- Fonte `orcamento_html.acompanhamento_atual`, contas 1520 e 1530, valor realizado multiplicado por -1 independentemente do sinal; não usar absoluto.
+- Áreas: 21 → unidade 10; 18 → 111; 26 → 102; 65 → 180.
+- Rateio pelo peso vendido da unidade no mês da base carregada. Recortes menores exibem a parcela dos itens, sem redistribuir o imposto mensal integral.
+
+## Adiados
+- Comissão e contrato: última etapa, ainda não implementados.
+- Prazo médio: reservado, pendente do relatório do Agrosys.
