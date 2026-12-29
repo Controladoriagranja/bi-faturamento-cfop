@@ -14,3 +14,6 @@ outputs/fob-mestres-20261021/
 *.temp
 tests/
 outputs/
+# Dados privados carregados localmente pela tela
+dados_locais/
+assets/esboco/dados.js
