@@ -38,3 +38,7 @@ Histórico: substitui a busca de `Valor/KG Tabela` no controle de frete e a prop
 ## Adiados
 - Comissão e contrato: última etapa, ainda não implementados.
 - Prazo médio: reservado, pendente do relatório do Agrosys.
+
+### Atualizacao: descarga sem OC Principal
+- OC Principal zero ou vazia no CFOP: descarga zero sem alerta. Nao usar pedido ou romaneio como substitutos.
+- OCs preenchidas continuam usando a descarga do controle dividida pelo peso liquido; esta alteracao nao modifica esses valores.
