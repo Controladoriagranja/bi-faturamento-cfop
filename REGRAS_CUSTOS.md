@@ -42,3 +42,10 @@ Histórico: substitui a busca de `Valor/KG Tabela` no controle de frete e a prop
 ### Atualizacao: descarga sem OC Principal
 - OC Principal zero ou vazia no CFOP: descarga zero sem alerta. Nao usar pedido ou romaneio como substitutos.
 - OCs preenchidas continuam usando a descarga do controle dividida pelo peso liquido; esta alteracao nao modifica esses valores.
+
+### CPV dos residuos ? Beira Rio (confirmado)
+- Fonte: custo_beira_rio.xlsx, novembro/2026; coluna Custo Unitario identificada pelo cabecalho. Aplicacao nas vendas de dezembro, todas as unidades, itens em KG.
+- Produto 00127: custos unitarios 377 + 379 = 3,4032 + 4,4377 = 7,8409 R$/kg.
+- Produto 00124: custo unitario 378 / 2 = 2,17505 R$/kg.
+- Produto 00206: custo unitario 378 / 2 = 2,17505 R$/kg.
+- CPV total do item = tarifa confirmada x peso; sem arredondamento previo da tarifa para centavos. Esta regra especifica tem prioridade para esses tres produtos.
