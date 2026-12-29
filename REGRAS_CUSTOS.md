@@ -49,3 +49,8 @@ Histórico: substitui a busca de `Valor/KG Tabela` no controle de frete e a prop
 - Produto 00124: custo unitario 378 / 2 = 2,17505 R$/kg.
 - Produto 00206: custo unitario 378 / 2 = 2,17505 R$/kg.
 - CPV total do item = tarifa confirmada x peso; sem arredondamento previo da tarifa para centavos. Esta regra especifica tem prioridade para esses tres produtos.
+
+### Fabrica de origem do CPV pelo codigo do produto
+- Desconsiderar zeros a esquerda. Quatro digitos: Ave Nova (10); tres digitos: Real Alimentos (111). Aplicavel tambem a Januaria e Ribeirao das Neves.
+- Buscar codigo exato somente no CPV da fabrica indicada, sempre do mes anterior. Nao escolher outra fabrica por similaridade ou existencia do codigo.
+- Preservar a regra especifica dos residuos 00124, 00127 e 00206, com custos Beira Rio.
