@@ -54,3 +54,27 @@ Histórico: substitui a busca de `Valor/KG Tabela` no controle de frete e a prop
 - Desconsiderar zeros a esquerda. Quatro digitos: Ave Nova (10); tres digitos: Real Alimentos (111). Aplicavel tambem a Januaria e Ribeirao das Neves.
 - Buscar codigo exato somente no CPV da fabrica indicada, sempre do mes anterior. Nao escolher outra fabrica por similaridade ou existencia do codigo.
 - Preservar a regra especifica dos residuos 00124, 00127 e 00206, com custos Beira Rio.
+
+### Impostos: apresentacao por kg da unidade
+- Coluna Impostos R$/kg = soma(realizado x -1) / peso vendido em KG da unidade na competencia da base carregada.
+- Nao multiplicar pelo peso do item. A mesma tarifa aparece para os itens da mesma unidade e mes. Quatro casas decimais na exibicao.
+- Substitui a apresentacao anterior de imposto total por item; o JSON financeiro de origem permanece igual.
+
+### Fontes adicionais de frete
+- gerencial_frete_aveNova.xlsx: unidade 10. gerencial_frete_ribeirao.xlsx: unidade 180. Ambos cobrem 20/11 a 29/12/2026.
+- Aplicacao somente a tipo 1 sem tarifa original CFOP, por cliente; copiar coluna K Frete x Peso integralmente. Periodo do relatorio registrado no detalhe.
+
+### Fontes recebidas em 30/12/2026
+- Controle de descarga da unidade 180: controle_de_frete_ribeirao_180.xlsx; descarga dividida pelo peso liquido da OC.
+- Prazo medio: condicao_pagamento.xlsx, codigo da condicao da nota na base tratada; coluna Prazo Medio. Arquivo identificado como unidade 10: outras unidades aguardam fonte ou confirmacao de cadastro compartilhado. Nao substituir automaticamente pela condicao do cliente.
+
+
+### Controle de Januaria recebido em 30/12/2026
+- controle_de_frete_januaria.xlsx: unidade 102. Colunas identificadas pelo cabecalho; descarga / peso liquido da OC. Nao altera frete ou condicao de pagamento.
+
+### Condicoes por unidade recebidas em 30/12/2026
+- Ave Nova: condicao_pagamento.xlsx; Real: cond_real.xlsx; Januaria: cond_januaria.xlsx; Ribeirao: cond_ribeirao.xlsx.
+- Vinculo por unidade e codigo da condicao da nota, ignorando zeros iniciais e caixa; preservar codigo original na rastreabilidade. Aceitar duplicidades somente quando o prazo e identico.
+- Remessas 923/924 ainda aguardam conferencias da condicao apos tratamento; nao adotar automaticamente a condicao original nem a do cliente.
+
+- Correcao: codigos alfanumericos preservam zeros iniciais. 02bl e 2BL sao condicoes distintas, com 27,5 e 32,5 dias respectivamente. Normalizar zeros somente em codigos inteiramente numericos.
