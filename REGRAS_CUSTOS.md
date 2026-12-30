@@ -88,3 +88,8 @@ Histórico: substitui a busca de `Valor/KG Tabela` no controle de frete e a prop
 - relatorio_vendedores.xlsx, codigo do vendedor da venda, coluna %Com. Padrao. Exemplo: valor 1,5 representa 1,5%, portanto dividir por 100.
 - Comissao = percentual / 100 x valor faturado da mercadoria naquela linha. Sem 1/12, folha, encargos ou gestores nesta etapa. Nao aplicar outros filtros de comissionado/ativo nao solicitados.
 - Percentual zero cadastrado e valido. Vendedor ausente ou percentual vazio/conflitante: zero visual com alerta e motivo, sem inventar percentual.
+
+### CPV: apresentar custo unitario, sem multiplicar pelo item
+- Coluna CPV R$/kg exibe diretamente o custo unitario localizado no relatorio da fabrica de origem. Nao multiplicar pelo peso ou quantidade da mercadoria.
+- Detalhe informa arquivo, competencia, produto, fabrica, linha de origem e valor utilizado. Preservar as formulas especificas dos residuos previamente autorizadas.
+- Esta regra substitui a apresentacao anterior de CPV total por item. Exemplo: produto 01349, Ave Nova, novembro: 12,9063 R$/kg.
