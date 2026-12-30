@@ -6,3 +6,6 @@ th,td{border-right:1px solid var(--border);vertical-align:middle}th:last-child,t
 #d-conteudo{white-space:pre-wrap;overflow-wrap:anywhere}dialog{max-height:90vh;overflow-y:auto}
 
 .floating-scroll{position:fixed;bottom:0;z-index:90;height:23px;overflow-x:scroll;overflow-y:hidden;background:var(--card);border:1px solid var(--border);box-shadow:0 -3px 12px #0002;scrollbar-color:#9c858b var(--soft);scrollbar-width:auto}.floating-scroll[hidden]{display:none}.floating-scroll>div{height:1px}.floating-scroll::-webkit-scrollbar{height:16px}.floating-scroll::-webkit-scrollbar-track{background:var(--soft)}.floating-scroll::-webkit-scrollbar-thumb{background:#9c858b;border:3px solid var(--soft);border-radius:10px}body{padding-bottom:24px}@media print{.floating-scroll{display:none}}
+
+/* Ordenar altera somente as linhas, nunca a geometria da tabela. */
+.table-wrap table{table-layout:fixed}.table-wrap th,.table-wrap td{overflow:hidden;text-overflow:ellipsis}.table-wrap th{white-space:normal;height:64px}.table-wrap th button{white-space:normal;width:100%;text-align:left;justify-content:flex-start;line-height:1.4}.table-wrap th.number button{text-align:right;justify-content:flex-end}.table-wrap td{height:66px;max-width:none}.table-wrap td small{max-width:100%}
