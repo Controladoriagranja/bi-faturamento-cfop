@@ -93,3 +93,13 @@ Histórico: substitui a busca de `Valor/KG Tabela` no controle de frete e a prop
 - Coluna CPV R$/kg exibe diretamente o custo unitario localizado no relatorio da fabrica de origem. Nao multiplicar pelo peso ou quantidade da mercadoria.
 - Detalhe informa arquivo, competencia, produto, fabrica, linha de origem e valor utilizado. Preservar as formulas especificas dos residuos previamente autorizadas.
 - Esta regra substitui a apresentacao anterior de CPV total por item. Exemplo: produto 01349, Ave Nova, novembro: 12,9063 R$/kg.
+
+### Pallet: apresentacao por kg
+- Coluna Pallet R$/kg = custo de pallets do cliente / peso vendido do cliente na unidade e periodo consultado. Nao multiplicar pelo peso do item.
+- Substitui a apresentacao anterior de pallet total por item. Memoria termina na taxa por kg.
+
+### Contrato, comissao e descarga apresentados por kg
+- Contrato R$/kg = (percentual contratual x faturamento do item) / peso do item em KG.
+- Comissao R$/kg = (%Com. Padrao / 100 x faturamento do item) / peso do item em KG.
+- Descarga R$/kg = descarga da OC / peso liquido da OC; nao multiplicar pelo peso do item.
+- Peso do item zero, ausente ou medida incompativel: nao dividir; exibir zero com alerta e motivo. Ordenacao considera as taxas exibidas.
