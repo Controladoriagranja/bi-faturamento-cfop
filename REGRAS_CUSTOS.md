@@ -83,3 +83,8 @@ Histórico: substitui a busca de `Valor/KG Tabela` no controle de frete e a prop
 - Contratos.xlsx: cliente prevalece sobre rede; nao somar ambos. Sem cadastro nos dois: zero sem alerta.
 - Valor = TOTAL GERAL percentual x valor faturado da mercadoria na linha. Preservar cadastros com percentual zero; cadastro existente vazio ou conflitante requer conferencia.
 - Observacoes textuais nao geram acrescimos automaticos; ficam na rastreabilidade aguardando definicao.
+
+### Comissao inicial por item
+- relatorio_vendedores.xlsx, codigo do vendedor da venda, coluna %Com. Padrao. Exemplo: valor 1,5 representa 1,5%, portanto dividir por 100.
+- Comissao = percentual / 100 x valor faturado da mercadoria naquela linha. Sem 1/12, folha, encargos ou gestores nesta etapa. Nao aplicar outros filtros de comissionado/ativo nao solicitados.
+- Percentual zero cadastrado e valido. Vendedor ausente ou percentual vazio/conflitante: zero visual com alerta e motivo, sem inventar percentual.
