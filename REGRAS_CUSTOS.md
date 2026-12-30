@@ -78,3 +78,8 @@ Histórico: substitui a busca de `Valor/KG Tabela` no controle de frete e a prop
 - Remessas 923/924 ainda aguardam conferencias da condicao apos tratamento; nao adotar automaticamente a condicao original nem a do cliente.
 
 - Correcao: codigos alfanumericos preservam zeros iniciais. 02bl e 2BL sao condicoes distintas, com 27,5 e 32,5 dias respectivamente. Normalizar zeros somente em codigos inteiramente numericos.
+
+### Contrato por item
+- Contratos.xlsx: cliente prevalece sobre rede; nao somar ambos. Sem cadastro nos dois: zero sem alerta.
+- Valor = TOTAL GERAL percentual x valor faturado da mercadoria na linha. Preservar cadastros com percentual zero; cadastro existente vazio ou conflitante requer conferencia.
+- Observacoes textuais nao geram acrescimos automaticos; ficam na rastreabilidade aguardando definicao.
