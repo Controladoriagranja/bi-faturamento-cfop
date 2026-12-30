@@ -2,3 +2,5 @@
 
 /* Limites de coluna compartilhados por cabecalho e corpo. */
 th,td{border-right:1px solid var(--border);vertical-align:middle}th:last-child,td:last-child{border-right:0}thead th{border-bottom:1px solid var(--border)}th.number button{text-align:right;width:100%}th button{display:inline-flex;align-items:center;justify-content:inherit;gap:5px;min-height:24px}th.number button{justify-content:flex-end}td.number .value{white-space:nowrap}
+
+#d-conteudo{white-space:pre-wrap;overflow-wrap:anywhere}dialog{max-height:90vh;overflow-y:auto}
