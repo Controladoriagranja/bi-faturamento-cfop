@@ -103,3 +103,19 @@ Histórico: substitui a busca de `Valor/KG Tabela` no controle de frete e a prop
 - Comissao R$/kg = (%Com. Padrao / 100 x faturamento do item) / peso do item em KG.
 - Descarga R$/kg = descarga da OC / peso liquido da OC; nao multiplicar pelo peso do item.
 - Peso do item zero, ausente ou medida incompativel: nao dividir; exibir zero com alerta e motivo. Ordenacao considera as taxas exibidas.
+
+### Colunas derivadas ? descri??o comercial e f?rmulas de dezembro
+- Adicionadas 51 colunas na tela, preservando os componentes atuais e a mem?ria por item. Refer?ncias no arquivo assets/esboco/derivadas.js.
+- N?o copiar resultados calculados ou cadastros hist?ricos do AnalisePreco para o JSON. Ele ? somente refer?ncia de f?rmula.
+- Escopo das m?dias: per?odo selecionado; Ave Nova e Real Alimentos juntas (como FaturamentoANeRA); Ribeir?o e Janu?ria em grupos separados. Busca, situa??o e unidade selecionada na interface n?o recalculam arbitrariamente o universo de refer?ncia. Cidade inclui UF; NF inclui empresa, unidade, s?rie e n?mero.
+- Pre?o praticado e valor do produto v?m do faturamento original. FOB/kg deduz custos por kg; log?stica reversa total ? convertida para kg antes da dedu??o.
+- Administra??o RN: 0,38 R$/kg somente unidade 180, como descri??o D63; deduzir uma ?nica vez do FOB.
+- PM FOB = soma FOB / soma peso. N?o usar m?dia simples. Grupo com componente necess?rio ausente permanece sem c?lculo, com motivo; n?o considerar aus?ncia como zero financeiro confirmado.
+- Varia??o FOB segue a descri??o: diferen?a / PM FOB. Diferen?a identificada: o Excel divide pelo pre?o FOB da venda quando a diferen?a ? negativa. N?o misturar as duas metodologias silenciosamente.
+- Comiss?o calculada mant?m a comiss?o inicial do relat?rio de vendedores; n?o acrescentar 1/12 por causa do t?tulo hist?rico, cuja descri??o ? apenas comiss?o x peso.
+- Quantidade de produtos/linhas na NF segue COUNTIFS: quantidade de linhas. N?o apresentar como contagem de c?digos distintos. Qtde NFs = 1 / linhas da NF.
+- Semanas ISO: ano/semana no agrupamento para n?o misturar semanas de anos distintos.
+- Contrato, comiss?o, pallet, CPV e impostos permanecem nas colunas base em R$/kg conforme definido. As novas colunas Calculado/Total s?o valores monet?rios derivados, identificados como tais.
+- Resultados com impostos: converter imposto/kg para total (x peso) antes de subtrair de resultado em R$. N?o subtrair uma taxa diretamente de um total monet?rio.
+- Despesas 610/7500/410/510: fontes lidas do Financeiro, mas rateio, abrang?ncia e dedu??es ainda n?o autorizados. Colunas preparadas com pend?ncia espec?fica; nenhum custo hist?rico de agosto ou resultado final da planilha ? utilizado.
+- Canal: somente indica??o expl?cita de varejo/atacado do cadastro. Tipos gen?ricos Representante/Vendedor/Supervisor n?o definem canal. Vendedor pai permanece o nome informado no relat?rio.
