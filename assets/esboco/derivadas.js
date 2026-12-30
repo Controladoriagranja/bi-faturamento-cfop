@@ -64,7 +64,7 @@ function derive(rows,financial=[]){
  function average(map,k){const x=map.get(k);return x&&!x.missing&&x.weight!==0?x.value/x.weight:null;}
  for(const r of rows){r._derivedReasons={};r._derivedTrace={};const g=group(r),weight=kg(r)&&valid(r.peso)?r.peso:null;
   const hasWeight=weight!=null&&weight>0,commission=hasWeight&&valid(r.comissao)?r.comissao/weight:null,contract=hasWeight&&valid(r.contrato)?r.contrato/weight:null,reversa=hasWeight&&valid(r.reversa)?r.reversa/weight:null;
-  const tipo=String(r.canal_cadastro||'').toUpperCase(),pai=String(r.vendedor_pai||'').toUpperCase();r.canal_venda=tipo.includes('VAREJO')||pai.startsWith('VAREJO')?'Varejo':tipo.includes('ATACADO')||pai.startsWith('ATACADO')?'Atacado':null;
+  const tipo=String(r.canal_cadastro||'').toUpperCase(),pai=String(r.vendedor_pai||'').toUpperCase();r.canal_venda=tipo.trim()?(tipo.includes('VAREJO')?'Varejo':'Atacado'):null;
   if(!r.canal_venda)r._derivedReasons.canal_venda='Cadastro do vendedor não identifica explicitamente atacado/varejo. Tipo disponível: '+(r.canal_cadastro||'ausente')+'. Confirmar o canal; não inferir apenas por volume.';
   r.admin_rn=r.unidade==='180'?0.38:0;
   const costs=[r.frete_kg,commission,contract,reversa,r.pallet,r.descarga_kg,r.admin_rn];

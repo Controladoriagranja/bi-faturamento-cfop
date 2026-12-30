@@ -119,3 +119,8 @@ Histórico: substitui a busca de `Valor/KG Tabela` no controle de frete e a prop
 - Resultados com impostos: converter imposto/kg para total (x peso) antes de subtrair de resultado em R$. N?o subtrair uma taxa diretamente de um total monet?rio.
 - Despesas 610/7500/410/510: fontes lidas do Financeiro, mas rateio, abrang?ncia e dedu??es ainda n?o autorizados. Colunas preparadas com pend?ncia espec?fica; nenhum custo hist?rico de agosto ou resultado final da planilha ? utilizado.
 - Canal: somente indica??o expl?cita de varejo/atacado do cadastro. Tipos gen?ricos Representante/Vendedor/Supervisor n?o definem canal. Vendedor pai permanece o nome informado no relat?rio.
+
+### Canal de venda pelo Tipo Vendedor
+- Regra vigente: campo Tipo Vendedor do relatorio_vendedores.xlsx contendo varejo (ignorar caixa) = Varejo. Demais tipos preenchidos = Atacado.
+- Campo ou cadastro ausente: pendencia de informacao. Nao usar nome do vendedor pai para sobrescrever o canal.
+- Substitui a exigencia anterior de palavra atacado explicita. Afeta os agrupamentos e medias por canal/semana.
